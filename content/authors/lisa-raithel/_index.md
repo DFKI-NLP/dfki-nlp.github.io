@@ -10,18 +10,20 @@ authors:
 superuser: false
 
 # Role/position (e.g., Professor of Artificial Intelligence)
-role: Post-doctoral Researcher
+role: Post-doctoral Researcher, Team Lead Health & Legal Language Technology
 
 # Organizations/Affiliations
 organizations:
-- name: BIFOLD
-  url: https://www.bifold.berlin/
-# - name: LISN
-#   url: https://www.lisn.upsaclay.fr/
 - name: Technische Universität Berlin
   url: https://www.tu.berlin/
+- name: BIFOLD
+  url: https://www.bifold.berlin/
+- name: Charité (IKIM)
+  url: https://ikim.charite.de/
 - name: DFKI
   url: "https://www.dfki.de"
+# - name: LISN
+#   url: https://www.lisn.upsaclay.fr/
 # - name: Université Paris-Saclay
 #   url: https://www.universite-paris-saclay.fr/
 
@@ -30,10 +32,10 @@ organizations:
 
 # List each interest with a dash
 interests:
-- Biomedical/clinical NLP, focusing on the patients' perspective
-- Information Extraction
-- Cross-lingual/cultural language modeling/analysis
-- Handling of sensitive (user-generated) data, anonymization and data generation techniques
+- Clinical and biomedical NLP, focusing on the patients' perspective
+- Multilingual pharmacovigilance and information extraction
+- De-identification and anonymization of sensitive (user-generated) data, data generation techniques
+- Evaluation of LLMs and safety of clinical AI
 - Speculation detection / factuality assessment of health-related claims
 
 #education:
@@ -59,9 +61,9 @@ social:
 - icon: google-scholar
   icon_pack: ai
   link: https://scholar.google.com/citations?hl=de&user=S0TC4zMAAAAJ
-- icon: github
-  icon_pack: fab
-  link: https://github.com/lraithel
+- icon: globe  # personal website (was shown with the GitHub icon)
+  icon_pack: fas
+  link: https://lraithel.github.io/
 - icon: linkedin
   icon_pack: fab
   link:  https://www.linkedin.com/in/lisa-raithel-3b2865240/
@@ -80,25 +82,16 @@ highlight_name: false
 # Organizational groups that you belong to (for People widget)
 #   Set this to `[]` or comment out if you are not using People widget.
 user_groups:
-- Researchers 
+- Researchers
 
 # for filtering in portfolio widget
 tags: [PhD Candidates]
 ---
-<!-- Hey!
 
-I'm Lisa, a PhD candidate at both [Technical University Berlin](https://www.tu.berlin/) and [Université Paris-Saclay](https://www.universite-paris-saclay.fr/). My supervisors are [Pierre Zweigenbaum](https://perso.limsi.fr/pz/) and [Sebastian Möller](https://www.tu.berlin/en/qu/about-us/management/), and I work closely with [Philippe Thomas](https://dfki-nlp.github.io/authors/philippe-thomas/) and [Roland Roller](https://dfki-nlp.github.io/authors/roland-roller/).
-Currently, I am staying at [LISN](https://www.lisn.upsaclay.fr/) in France, after that I will move back to Berlin, Germany.
-
-I am a [Computational Linguist](https://www.uni-potsdam.de/en/ling/index) (Potsdam University) and received a MSc. in [Cognitive Systems](https://www.ling.uni-potsdam.de/cogsys/about.html) (also Potsdam).
-
-My thesis is embedded in the trilateral project [KEEPHA](https://keepha.lisn.upsaclay.fr/wiki/doku.php?id=start) where I am researching the possibilities to detect and extract Adverse Drug Reactions across languages.
-
-I am mostly interested in cross-lingual learning and NLP in health scenarios.
-
- -->
 Hey!
 
-I am Lisa, a post-doc at [Technische Universität Berlin](https://www.tu.berlin/) at the [Quality and Usability Lab](https://www.tu.berlin/qu/forschung/forschungsgruppen) and [BIFOLD](https://www.bifold.berlin/) and a guest researcher at DFKI GmbH, working closely with [Philippe Thomas](https://dfki-nlp.github.io/authors/philippe-thomas/) and [Roland Roller](https://dfki-nlp.github.io/authors/roland-roller/).
+I am Lisa, a post-doc at the [Quality and Usability Lab](https://www.tu.berlin/qu/forschung/forschungsgruppen) of [Technische Universität Berlin](https://www.tu.berlin/) and at [BIFOLD](https://www.bifold.berlin/), where I lead the Health & Legal Language Technology team.
+I am also affiliated with [IKIM](https://ikim.charite.de/) at Charité and a guest researcher at DFKI GmbH, working closely with [Philippe Thomas](https://dfki-nlp.github.io/author/philippe-thomas/) and [Roland Roller](https://dfki-nlp.github.io/author/roland-roller/).
+My work focuses on clinical and biomedical NLP, in particular multilingual pharmacovigilance, de-identification, the evaluation of LLMs and the safety of clinical AI.
 
-I obtained my master's degree at [Universität Potsdam](https://www.uni-potsdam.de/en/ling/index) in Computational Linguistics (B.Sc. in Computational Linguistics, M.Sc. in Cognitive Systems). I then briefly worked as a software engineer before transitioning back to academia for a double degree PhD program (cotutelle) at TU Berlin and [Université Paris-Saclay](https://www.universite-paris-saclay.fr/). I was supervised by [Prof. Sebastian Möller](https://www.tu.berlin/en/qu/about-us/management/) and [Pierre Zweigenbaum](https://perso.limsi.fr/pz/), Directeur de Recherche CNRS. My doctoral research focused on cross-lingual information extraction for the detection of adverse drug reactions. During that time, I spent one year at [LISN](https://www.lisn.upsaclay.fr/) in Orsay, France (2021 - 2022) and three months at the [Social Computing Lab](https://sociocom.naist.jp/) at [NAIST](http://www.naist.jp/) in Nara, Japan (2023). In February 2024, I successfully defended my thesis at TU Berlin.
+I studied Computational Linguistics (B.Sc.) and Cognitive Systems (M.Sc.) at [Universität Potsdam](https://www.uni-potsdam.de/en/ling/index). I then briefly worked as a software engineer before transitioning back to academia for a double degree PhD program (cotutelle) at TU Berlin and [Université Paris-Saclay](https://www.universite-paris-saclay.fr/). I was supervised by [Prof. Sebastian Möller](https://www.tu.berlin/en/qu/about-us/management/) and [Pierre Zweigenbaum](https://perso.limsi.fr/pz/), Directeur de Recherche CNRS. My doctoral research focused on cross-lingual information extraction for the detection of adverse drug reactions. During that time, I spent one year at [LISN](https://www.lisn.upsaclay.fr/) in Orsay, France (2021 - 2022) and three months at the [Social Computing Lab](https://sociocom.naist.jp/) at [NAIST](http://www.naist.jp/) in Nara, Japan (2023). In February 2024, I successfully defended my thesis at TU Berlin.
