@@ -1,0 +1,3 @@
+# Publications the sync should never import (e.g. a namesake's paper, or one you removed from a sync PR).
+# Each entry is a title, DOI, arXiv id, ACL Anthology id or OpenReview forum id.
+ignore: []

@@ -1,0 +1,106 @@
+# Authors whose publications are synced, keyed by their folder in content/authors/.
+# Only papers with at least one of these people in the author list are imported.
+#
+# Paste each person's profile URL (or just the id). Leave a source out if the person has no profile there.
+# Sources are queried in this order; earlier ones win when the same paper is found in several places.
+#
+#   acl:        https://aclanthology.org/people/<id>/
+#   dblp:       https://dblp.org/pid/<pid>.html
+#   scholar:    https://scholar.google.com/citations?user=<id>   (detection only: reported, never imported)
+#   openreview: https://openreview.net/profile?id=~First_Last1    (needs OPENREVIEW_USERNAME / _PASSWORD)
+#   orcid:      https://orcid.org/<id>
+#   dfki:       DFKI person page URL                               (currently disabled, see disabled_sources)
+#   arxiv:      the name as written on arXiv, e.g. "Leonhard Hennig" (a hit needs a known co-author)
+#   aliases:    other spellings of the name, e.g. ["L. Hennig"]
+#   strict_name: true = a paper only counts if it lists the full first name (for common names whose
+#                profiles mix several people, e.g. Semantic Scholar's "P. Thomas")
+#
+# Pre-filled 2026-12-02: Anthology URLs exist (but common names may mix people), Scholar URLs come from
+# the author pages, ORCID iDs came from a name search. Please check everything marked UNCONFIRMED.
+
+since: 2025               # ignore anything published before this year
+import_preprints: true    # create pages for preprints found e.g. via Semantic Scholar/ORCID (never get a news post)
+disabled_sources: [dblp, openreview, dfki, arxiv]  # dfki: Cloudflare bot check; arxiv: name search gives false positives
+workshops_in_main_post: true  # true: announce e.g. a GeBNLP@ACL paper in the ACL post instead of its own post
+
+authors:
+  leonhard-hennig:
+    name: Leonhard Hennig
+    acl: https://aclanthology.org/people/leonhard-hennig/
+    dblp: https://dblp.org/pid/75/5907
+    scholar: https://scholar.google.com/citations?user=V9G-FOoAAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/Leonhard-Hennig/36943315
+    openreview: https://openreview.net/profile?id=~Leonhard_Hennig1
+    orcid: https://orcid.org/0000-0002-9594-2011
+    arxiv: Leonhard Hennig
+
+  lisa-raithel:
+    name: Lisa Raithel
+    acl: https://aclanthology.org/people/lisa-raithel/
+    dblp: https://dblp.org/pid/163/3199
+    scholar: https://scholar.google.com/citations?user=S0TC4zMAAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/Lisa-Raithel/2369134
+    openreview: https://openreview.net/profile?id=~Lisa_Raithel1
+    orcid: https://orcid.org/0000-0002-5716-9566
+    arxiv: Lisa Raithel
+
+  philippe-thomas:
+    name: Philippe Thomas
+    strict_name: true
+    acl: https://aclanthology.org/people/philippe-thomas/     
+    dblp: https://dblp.org/pid/123/7263
+    scholar: https://scholar.google.de/citations?user=bdUBqlsAAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/P.-Thomas/143680610
+    openreview: https://openreview.net/profile?id=~Philippe_Thomas1
+    orcid: https://orcid.org/0000-0001-9136-9660
+    arxiv: Philippe Thomas
+
+  roland-roller:
+    name: Roland Roller
+    acl: https://aclanthology.org/people/roland-roller/
+    dblp: https://dblp.org/pid/31/7400
+    scholar: https://scholar.google.de/citations?user=MzyKw-DOYF4C
+    semanticscholar: https://www.semanticscholar.org/author/Roland-Roller/1789263
+    openreview: https://openreview.net/profile?id=~Roland_Roller1
+    orcid: https://orcid.org/0000-0001-7900-4116
+    arxiv: Roland Roller
+
+  arne-binder:
+    name: Arne Binder
+    acl: https://aclanthology.org/people/arne-binder/
+    dblp: https://dblp.org/pid/266/0915
+    scholar: https://scholar.google.com/citations?user=wOxN6B4AAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/Arne-Binder/46323254
+    openreview: https://openreview.net/profile?id=~Arne_Binder1
+    orcid: https://orcid.org/0009-0003-4554-3711
+    arxiv: Arne Binder
+
+  aleksandra-gabryszak:
+    name: Aleksandra Gabryszak
+    acl: https://aclanthology.org/people/aleksandra-gabryszak/
+    dblp: https://dblp.org/pid/184/9005
+    scholar: https://scholar.google.de/citations?user=09e-zBgAAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/Aleksandra-Gabryszak/3449621
+    openreview: https://openreview.net/profile?id=~Aleksandra_Gabryszak1
+    orcid: https://orcid.org/0009-0007-4222-4642
+    arxiv: Aleksandra Gabryszak
+
+  steffen-castle:
+    name: Steffen Castle
+    acl: https://aclanthology.org/people/steffen-castle/
+    dblp: https://dblp.org/pid/270/8953
+    scholar: https://scholar.google.com/citations?user=mQThBMEAAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/Steffen-Castle/1825725828 
+    openreview: https://openreview.net/profile?id=~Steffen_Castle1
+    orcid: https://orcid.org/0000-0002-4538-9270
+    arxiv: Steffen Castle
+
+  david-harbecke:
+    name: David Harbecke
+    acl: https://aclanthology.org/people/david-harbecke/unverified/
+    dblp: https://dblp.org/pid/225/4734
+    scholar: https://scholar.google.com/citations?user=km2yuA4AAAAJ
+    semanticscholar: https://www.semanticscholar.org/author/David-Harbecke/51218037
+    openreview: https://openreview.net/profile?id=~David_Harbecke1
+    orcid:
+    arxiv: David Harbecke

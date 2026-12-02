@@ -1,0 +1,73 @@
+name: Publication candidates
+
+# Step 1 of 2 (see scripts/pubsync/README.md): once a month, look for new publications and open an
+# issue with a checklist. Nothing is written to the site. Tick the papers to add and comment `/import`
+# on the issue; .github/workflows/pubsync-import.yml then opens a pull request.
+
+on:
+  schedule:
+    - cron: "0 5 1 * *"        # 05:00 UTC on the 1st of every month
+  workflow_dispatch:
+    inputs:
+      since:
+        description: "Only publications from this year on (default: authors.yaml)"
+        required: false
+      authors:
+        description: "Comma-separated author slugs (default: all)"
+        required: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: pubsync
+  cancel-in-progress: false
+
+jobs:
+  candidates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - run: pip install -r scripts/requirements.txt
+
+      - name: Collect candidates
+        env:
+          OPENREVIEW_USERNAME: ${{ secrets.OPENREVIEW_USERNAME }}
+          OPENREVIEW_PASSWORD: ${{ secrets.OPENREVIEW_PASSWORD }}
+          S2_API_KEY: ${{ secrets.S2_API_KEY }}
+          SINCE: ${{ github.event.inputs.since }}
+          AUTHORS: ${{ github.event.inputs.authors }}
+        run: |
+          args=(candidates --quiet --issue "$RUNNER_TEMP/issue.md")
+          [ -n "$SINCE" ] && args+=(--since "$SINCE")
+          [ -n "$AUTHORS" ] && args+=(--authors "$AUTHORS")
+          python scripts/pubsync.py "${args[@]}"
+
+      - name: Open issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/issue.md" ]; then
+            echo "Nothing new." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh label create pubsync-candidates --color 0E8A16 \
+            --description "Publication candidates found by pubsync" --force
+          # an older, unprocessed list is replaced by the new one (it contains the same papers)
+          for n in $(gh issue list --label pubsync-candidates --state open --json number --jq '.[].number'); do
+            gh issue close "$n" --comment "Superseded by a newer candidate list."
+          done
+          url=$(gh issue create --label pubsync-candidates \
+                  --title "Publication candidates – $(date +'%B %Y')" \
+                  --body-file "$RUNNER_TEMP/issue.md")
+          echo "Opened $url" >> "$GITHUB_STEP_SUMMARY"

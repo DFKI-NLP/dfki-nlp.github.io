@@ -1,0 +1,139 @@
+# Venue table used to turn a publication into "ACRONYM YEAR" (news post folder: <key>-<year>).
+#
+# key (lowercase acronym):
+#   short:         display acronym (default: KEY uppercased)
+#   name:          full name, used in news posts and as fallback "publication" text
+#   url:           venue website, {year} is substituted
+#   aliases:       other acronyms that appear in booktitles (e.g. "LREC-COLING")
+#   patterns:      regexes on the full booktitle/journal name, used if no acronym is found
+#   news:          false = never create a news post for this venue (preprints, theses)
+#   workshop_of:   announce papers of this venue in the parent venue's post (e.g. blackboxnlp: emnlp)
+#   post_aliases:  existing news folders that use another naming scheme, {year} is substituted
+#   match_acronym: false = don't search the acronym in booktitles (too short / ambiguous)
+#
+# Venues that are not listed still work: the acronym is taken from the ACL Anthology id, the
+# OpenReview venue string or "(ACRONYM YEAR)" in the booktitle. Add an entry to give them a nice
+# name/link in news posts.
+
+acl:
+  short: ACL
+  name: Annual Meeting of the Association for Computational Linguistics
+  url: https://{year}.aclweb.org/
+  patterns: ["Annual Meeting of the Association for Computational Linguistics"]
+emnlp:
+  short: EMNLP
+  name: Conference on Empirical Methods in Natural Language Processing
+  url: https://{year}.emnlp.org/
+  patterns: ["Empirical Methods in Natural Language Processing"]
+naacl:
+  short: NAACL
+  name: Annual Conference of the Nations of the Americas Chapter of the Association for Computational Linguistics
+  url: https://{year}.naacl.org/
+  patterns: ["(North American|Nations of the Americas) Chapter of the Association for Computational Linguistics"]
+eacl:
+  short: EACL
+  name: Conference of the European Chapter of the Association for Computational Linguistics
+  url: https://{year}.eacl.org/
+  patterns: ["European Chapter of the Association for Computational Linguistics"]
+aacl:
+  short: AACL
+  name: Conference of the Asia-Pacific Chapter of the Association for Computational Linguistics
+  aliases: ["AACL-IJCNLP"]
+  patterns: ["Asia-Pacific Chapter of the Association for Computational Linguistics"]
+  post_aliases: ["aacl-ijcnlp{year}"]
+coling:
+  short: COLING
+  name: International Conference on Computational Linguistics
+  patterns: ["International Conference on Computational Linguistics"]
+lrec:
+  short: LREC
+  name: Language Resources and Evaluation Conference
+  url: https://lrec{year}.info/
+  aliases: ["LREC-COLING"]
+  patterns: ["Language Resources and Evaluation"]
+konvens:
+  short: KONVENS
+  name: Conference on Natural Language Processing (KONVENS)
+  patterns: ["Conference on Natural Language Processing \\(KONVENS"]
+inlg:
+  short: INLG
+  name: International Natural Language Generation Conference
+  patterns: ["International Natural Language Generation Conference"]
+sigdial:
+  short: SIGDIAL
+  name: Annual Meeting of the Special Interest Group on Discourse and Dialogue
+  patterns: ["Special Interest Group on Discourse and Dialogue"]
+conll:
+  short: CoNLL
+  name: Conference on Computational Natural Language Learning
+  patterns: ["Computational Natural Language Learning"]
+semeval:
+  short: SemEval
+  name: International Workshop on Semantic Evaluation
+  patterns: ["Workshop on Semantic Evaluation"]
+wmt:
+  short: WMT
+  name: Conference on Machine Translation
+  patterns: ["Conference on Machine Translation"]
+bionlp:
+  short: BioNLP
+  name: Workshop on Biomedical Natural Language Processing
+  patterns: ["Workshop on Biomedical (Natural )?Language Processing"]
+blackboxnlp:
+  short: BlackboxNLP
+  name: "BlackboxNLP Workshop: Analyzing and Interpreting Neural Networks for NLP"
+  url: https://blackboxnlp.github.io/{year}/
+  patterns: ["BlackboxNLP"]
+repl4nlp:
+  short: RepL4NLP
+  name: Workshop on Representation Learning for NLP
+  patterns: ["Representation Learning for NLP"]
+clef:
+  short: CLEF
+  name: Conference and Labs of the Evaluation Forum
+  patterns: ["Conference and Labs of the Evaluation Forum"]
+jcdl:
+  short: JCDL
+  name: ACM/IEEE Joint Conference on Digital Libraries
+  patterns: ["Joint Conference on Digital Libraries"]
+facct:
+  short: FAccT
+  name: ACM Conference on Fairness, Accountability, and Transparency
+  patterns: ["Fairness, Accountability,? and Transparency"]
+interspeech:
+  short: Interspeech
+  name: Interspeech
+icml:
+  short: ICML
+  name: International Conference on Machine Learning
+  patterns: ["International Conference on Machine Learning"]
+iclr:
+  short: ICLR
+  name: International Conference on Learning Representations
+  patterns: ["International Conference on Learning Representations"]
+neurips:
+  short: NeurIPS
+  name: Conference on Neural Information Processing Systems
+  patterns: ["Neural Information Processing Systems"]
+aaai:
+  short: AAAI
+  name: AAAI Conference on Artificial Intelligence
+ijcai:
+  short: IJCAI
+  name: International Joint Conference on Artificial Intelligence
+tacl:
+  short: TACL
+  name: Transactions of the Association for Computational Linguistics
+  patterns: ["Transactions of the Association for Computational Linguistics"]
+cl:
+  short: CL
+  name: Computational Linguistics
+  match_acronym: false
+  patterns: ["^Computational Linguistics$"]
+
+# no news posts for these
+arxiv:
+  short: arXiv
+  name: arXiv preprint
+  news: false
+  match_acronym: false

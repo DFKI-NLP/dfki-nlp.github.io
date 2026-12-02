@@ -1,0 +1,26 @@
+# Publications to add before they are public anywhere (e.g. accepted, still private on OpenReview).
+# Add entries here by hand or with:  python scripts/pubsync.py add
+#
+# The page is created on the next run and marked `pubsync.status: preliminary`. Once the paper shows
+# up on the ACL Anthology / DBLP / OpenReview / ..., the next run upgrades the page in place
+# (official BibTeX, DOI, links), keeping what you filled in here (abstract, code link, projects, ...).
+# Entries can stay in this file; already-created pages are never duplicated.
+#
+# Fields (only title, authors and venue are required):
+#   title, authors (list, "First Last"), venue ("EMNLP 2026"), publication (full name),
+#   type (paper-conference | article-journal | article | thesis), date (YYYY-MM-DD),
+#   abstract, url, pdf, openreview (forum id), arxiv, doi, code, dataset, slides, poster, video,
+#   projects (folder names in content/project), tags, news (false = no news post),
+#   status (preliminary | published)
+#
+# Example:
+#   - title: "A Great Paper About Things"
+#     authors: [Steffen Castle, Leonhard Hennig]
+#     venue: EMNLP 2026
+#     publication: "Proceedings of the 2026 Conference on Empirical Methods in Natural Language Processing"
+#     date: 2026-10-24
+#     abstract: "We propose …"
+#     url: https://openreview.net/forum?id=XXXXXXXX
+#     projects: [TRAILS]
+
+publications: []
