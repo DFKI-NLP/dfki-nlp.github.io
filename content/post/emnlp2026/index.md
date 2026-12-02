@@ -1,14 +1,14 @@
 ---
 # Documentation: https://wowchemy.com/docs/managing-content/
 
-title: "8 papers by DFKI-SLT authors accepted to EMNLP 2026"
+title: "9 papers by DFKI-SLT authors accepted to EMNLP 2026"
 subtitle: ""
 summary: ""
 authors: []
 tags: []
 categories: []
 date: 2026-08-25
-lastmod: 2026-08-25
+lastmod: 2026-12-02
 featured: false
 draft: false
 
@@ -32,11 +32,14 @@ Two papers from researchers in the DFKI-NLP group have been accepted as Main pap
 
 The first paper, titled "Training-Free Character-Length Control in Summarization with Diffusion Language Models", introduces a training-free inference-time method for masked diffusion LMs that estimates expected character length at each denoising step and dynamically inserts or removes masked positions to steer toward a target length. The proposed approach requires no fine-tuning and applies to any off-the-shelf masked diffusion LM. Across three summarization benchmarks, it reduces character-length errors by an order of magnitude compared to baselines while maintaining competitive summary quality. The second paper analyses evaluation trends from 2020 to 2025 across 4 major NLP conferences, in particular the adoption of LLM-as-a-judge in comparison to human evaluation. Based on an automatic and human-verified approach to extracting evaluation approaches, metrics and criteria from more than 3300 NLG papers, it identifies systemic evaluation challenges and proposes an evaluation checklist to guide metric selection, construct validity and LLM-as-a-judge deployment. The third paper proposes an approach for hybrid differential privacy text de-identification in medical texts. The fourth paper investigates quantization effects in the context of self-explanations.
 
+In addition, the paper "NERQual: Evaluating the Robustness of Named Entity Recognition Models to Data Quality Issues" by Trautner and Thomas has been accepted to the 11th Workshop on Natural User-generated Text (WNUT 2026). The paper addresses this gap by deriving a taxonomy of data quality perturbations from a systematic literature review, consolidating fragmented prior work into a unified framework.
+
 {{< cite page="/publication/yang-emnlp2026-nlgeval" view="4" >}}
 {{< cite page="/publication/castle-emnlp2026-diffusion" view="4" >}}
 {{< cite page="/publication/baroud-emnlp2026-dpipi" view="4" >}}
 {{< cite page="/publication/wang-emnlp2026-can-llms" view="4" >}}
 {{< cite page="/publication/castle-blackboxnlp2026-sum" view="4" >}}
+{{< cite page="/publication/trautner-wnut2026-nerqual" view="4" >}}
 
 Additional papers:
 
