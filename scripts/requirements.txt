@@ -1,0 +1,4 @@
+requests>=2.31
+PyYAML>=6.0
+bibtexparser>=1.4,<2
+pylatexenc>=2.10

@@ -1,0 +1,100 @@
+name: Import publications
+
+# Step 2 of 2: triggered by a comment starting with `/import` on a "pubsync-candidates" issue.
+# Imports the ticked publications, adds unticked ones to ignore.yaml, opens a pull request, closes the issue.
+
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: pubsync
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: >-
+      !github.event.issue.pull_request &&
+      contains(github.event.issue.labels.*.name, 'pubsync-candidates') &&
+      startsWith(github.event.comment.body, '/import')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - name: Check that the commenter may write to the repository
+        id: perm
+        env:
+          COMMENTER: ${{ github.event.comment.user.login }}
+        run: |
+          perm=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$COMMENTER/permission" --jq .permission)
+          case "$perm" in
+            admin|maintain|write) ;;
+            *) gh issue comment "$ISSUE" \
+                 --body "Only people with write access to the repository can run \`/import\`."
+               exit 1 ;;
+          esac
+
+      - uses: actions/checkout@v4
+        with:
+          ref: src
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: scripts/requirements.txt
+
+      - run: pip install -r scripts/requirements.txt
+
+      - name: Acknowledge
+        run: gh issue comment "$ISSUE" --body "Importing the ticked publications… ([run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}))"
+
+      - name: Import ticked publications
+        env:
+          OPENREVIEW_USERNAME: ${{ secrets.OPENREVIEW_USERNAME }}
+          OPENREVIEW_PASSWORD: ${{ secrets.OPENREVIEW_PASSWORD }}
+          S2_API_KEY: ${{ secrets.S2_API_KEY }}
+        run: |
+          # read the issue as it is now (with the ticks), not as it was when the comment event fired
+          gh issue view "$ISSUE" --json body --jq .body > "$RUNNER_TEMP/issue.md"
+          python scripts/pubsync.py run --quiet --from-issue "$RUNNER_TEMP/issue.md" \
+            --report "$RUNNER_TEMP/report.md"
+          printf '\n\nImported from #%s.\n' "$ISSUE" >> "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open pull request
+        id: cpr
+        uses: peter-evans/create-pull-request@v7
+        with:
+          base: src
+          branch: pubsync/import-${{ github.event.issue.number }}
+          delete-branch: true
+          add-paths: |
+            content/publication/**
+            content/post/**
+            scripts/pubsync/config/ignore.yaml
+          commit-message: "Import publications from #${{ github.event.issue.number }}"
+          title: "Import publications (#${{ github.event.issue.number }})"
+          body-path: ${{ runner.temp }}/report.md
+          labels: publications
+
+      - name: Report back and close the issue
+        if: always() && steps.perm.outcome == 'success'
+        env:
+          PR_URL: ${{ steps.cpr.outputs.pull-request-url }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          if [ -n "$PR_URL" ]; then
+            gh issue close "$ISSUE" --comment "Pull request for review: $PR_URL"
+          elif [ "$OUTCOME" = "success" ]; then
+            gh issue close "$ISSUE" --comment "Nothing to change (nothing ticked and nothing to ignore)."
+          else
+            gh issue comment "$ISSUE" --body "The import failed, see the [run log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}). Fix the cause and comment \`/import\` again."
+          fi

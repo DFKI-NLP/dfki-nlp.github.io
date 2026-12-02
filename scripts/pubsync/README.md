@@ -1,0 +1,105 @@
+# pubsync: automatic publication & news updates
+
+`pubsync` looks up the publications of the group members, creates missing
+`content/publication/<folder>/` pages (`index.md` + `cite.bib`) and creates or updates one news post per
+venue in `content/post/`.
+
+## Monthly workflow (GitHub)
+
+1. **On the 1st of each month**, `.github/workflows/pubsync.yml` collects new publications and opens an
+   issue **"Publication candidates – <month>"** (label `pubsync-candidates`). Nothing is written to the
+   site yet. The issue lists:
+   - new publications as a checklist (authors, venue, where they were found, links),
+   - changes applied without asking: manual entries from `manual.yaml`, and preliminary pages being
+     upgraded once the official version is out,
+   - papers listed only on Google Scholar (they can't be imported automatically; tick one to stop it
+     from being reported again),
+   - skipped papers (no tracked author) and source problems, for information.
+2. **Tick** the publications that belong on the website, then **comment `/import`** on the issue.
+   Only people with write access to the repository can do this.
+3. `.github/workflows/pubsync-import.yml` creates the pages and news posts for the ticked papers. It adds
+   the **unticked** ones to `config/ignore.yaml`, so they are not suggested again. Then it opens a
+   pull request `pubsync/import-<issue>` → `src` and closes the issue with a link to it.
+4. **Review the PR** (news post texts, venues), then merge. Merging deploys the site as usual.
+
+The candidate list can also be generated on demand: Actions → "Publication candidates" → *Run workflow*.
+If an older candidates issue is still open, it is closed and replaced by the new one.
+Papers that show up after the issue was created are neither imported nor ignored; they appear in the next list.
+
+One-time repository settings: Settings → Actions → General → *Workflow permissions*: enable
+"Allow GitHub Actions to create and approve pull requests". Optional secrets: `OPENREVIEW_USERNAME`,
+`OPENREVIEW_PASSWORD`, `S2_API_KEY`.
+
+## Local use
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
+.venv/bin/python scripts/pubsync.py candidates             # print the candidate checklist, write nothing
+.venv/bin/python scripts/pubsync.py run --confirm          # ask yes / no / ignore-forever for each paper
+.venv/bin/python scripts/pubsync.py run --dry-run          # show what would happen without asking
+.venv/bin/python scripts/pubsync.py run --authors lisa-raithel --sources acl,orcid --since 2024 --confirm
+.venv/bin/python scripts/pubsync.py add                    # enter an accepted, not yet public paper
+```
+
+Then check with `hugo server` and commit/push to `src` as usual. (`run` without `--confirm` imports
+everything it finds.)
+
+## Configuration (`scripts/pubsync/config/`)
+
+| file | purpose |
+|---|---|
+| `authors.yaml` | who is tracked + their profile URLs per source (maintained by hand), `since` year, options |
+| `manual.yaml`  | papers entered by hand (accepted but not public yet); `pubsync.py add` appends here |
+| `venues.yaml`  | acronym/name/website per venue, used for venue detection and news posts |
+| `ignore.yaml`  | titles / DOIs / ids that must never be imported (e.g. a namesake's paper) |
+
+If you delete an unwanted page from a sync PR, add it to `ignore.yaml` or it will come back next month.
+
+## How it works
+
+Only papers that have at least one of the authors in `authors.yaml` in their author list are imported.
+Profile ids are never looked up automatically: the sync only queries the URLs listed in `authors.yaml`.
+
+1. **Collect** for each author, in this order (earlier sources win when a paper is found several times):
+   `manual`, `acl` (ACL Anthology), `dblp`, `scholar`, `semanticscholar`, `openreview`, `orcid`, `dfki`, `arxiv`.
+2. **Merge** records of the same paper (DOI / arXiv / Anthology / OpenReview id, or near-identical title).
+3. **Deduplicate** against all existing `content/publication/*` pages (same keys, from `index.md` and `cite.bib`).
+4. **Enrich**: official BibTeX, abstract (Anthology page → arXiv → Semantic Scholar), PDF and arXiv links.
+5. **Write** `content/publication/<last>-<venue><year>-<title words>/` (e.g. `castle-emnlp2026-training`).
+   `cite.bib` is the downloaded BibTeX (generated if the source had none). The `pubsync:` block in the
+   front matter records status, venue and sources.
+6. **News**: one post per venue, `content/post/<acronym>-<year>/`. Posts that already exist for the venue
+   (also older names such as `emnlp2026`) are updated instead of creating a new one.
+   - Generated posts keep their generated text between `<!-- pubsync:begin -->` and `<!-- pubsync:end -->`.
+     It is rebuilt (title count, intro, one line per paper, cite list) when papers are added. Text
+     outside the markers is never touched, so write your own introduction above the block, or delete
+     the markers to take the post over completely.
+   - Hand-written posts only get the new `{{< cite >}}` lines appended. The PR report flags them so
+     you can adjust the text.
+   - No news posts for arXiv preprints, theses or journals not listed in `venues.yaml`.
+   - `workshops_in_main_post: true` (in `authors.yaml`) announces Anthology workshop papers in the
+     post of the co-located main conference (e.g. GeBNLP 2025 → ACL 2025).
+
+### Papers that are accepted but not public yet
+
+Use `pubsync.py add` or edit `manual.yaml`. The page is created with `pubsync.status: preliminary`
+(and announced in the venue's news post). When the paper later appears on the Anthology, DBLP,
+OpenReview etc., the page is **upgraded in place**. The official BibTeX, DOI, venue text and links are
+filled in, and anything you entered (abstract, code link, projects, tags) is kept. Pages created as
+arXiv preprints are upgraded the same way once the paper is published at a venue. Pages written by
+hand (no `pubsync:` block) are never modified.
+
+## Source status (tested 2026-12-02)
+
+| source | status |
+|---|---|
+| ACL Anthology | ✅ works (author page → per-paper BibTeX, abstract from paper page) |
+| ORCID | ✅ works (public API; BibTeX via the Anthology for ACL DOIs, else DOI content negotiation) |
+| Google Scholar | ⚠ detection only. No API and truncated author lists, so papers found only there are listed in the report, not imported. Scholar may serve captchas at any time. |
+| OpenReview | 🔑 needs an account: set repo secrets `OPENREVIEW_USERNAME` / `OPENREVIEW_PASSWORD` (the API now rejects anonymous clients). Only accepted papers are imported. |
+| DBLP | ⚠ implemented, but dblp.org currently answers automated clients with a bot challenge (Anubis), so it is skipped and reported |
+| arXiv | disabled as a source (`disabled_sources`): searching by name gives false positives. Still used to fetch the abstract/PDF of papers found elsewhere (by arXiv id or exact title). |
+| DFKI | ❌ www.dfki.de is behind a Cloudflare bot check, so it is disabled (`disabled_sources`) |
+| Semantic Scholar | ✅ works (author papers API; BibTeX via the Anthology / DOI where possible). Profiles can mix people with the same name, so use `strict_name: true` for common names. Without `S2_API_KEY` it is sometimes rate-limited. |
+
+Blocked sources never break a run. They appear under "Source problems" in the report.

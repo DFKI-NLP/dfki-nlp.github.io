@@ -45,3 +45,12 @@ git push origin src
 
 IMPORTANT: Only push to the src branch!
 The repository contains a Github action that automatically builds and publishes the static page to the master branch.
+
+# Automatic publication updates
+
+Once a month, a GitHub Action looks for new publications of the group (ACL Anthology, Semantic Scholar,
+ORCID, …) and opens an issue with a checklist. Tick the papers to add and comment `/import`: a second
+Action creates the publication pages and venue news posts and opens a pull request for review.
+To add an accepted paper that is not public yet, run `python scripts/pubsync.py add` or edit
+`scripts/pubsync/config/manual.yaml`.
+Details: [scripts/pubsync/README.md](scripts/pubsync/README.md).

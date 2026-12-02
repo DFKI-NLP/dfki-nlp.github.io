@@ -1,0 +1,374 @@
+"""Reading and writing the Hugo site: content/publication/<folder>/ and content/post/<venue>/."""
+from __future__ import annotations
+
+import json
+import re
+from dataclasses import dataclass, field
+from datetime import date, datetime, timezone
+from pathlib import Path
+
+import yaml
+
+from .model import Pub, first_sentence, last_name, make_bib, norm_title, parse_bib, slug, titles_match
+from .venues import Venue
+
+STOPWORDS = {"a", "an", "the", "on", "of", "in", "for", "to", "and", "with", "from", "by", "at", "is",
+             "are", "do", "does", "how", "what", "when", "why", "which", "towards", "toward", "can",
+             "we", "you", "it", "its", "beyond", "via", "using", "not"}
+
+NUM_WORDS = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten",
+             "Eleven", "Twelve"]
+
+BEGIN = "<!-- pubsync:begin (generated from the publication pages; text outside this block is kept) -->"
+END = "<!-- pubsync:end -->"
+
+PUB_TYPES = {"inproceedings": "paper-conference", "conference": "paper-conference",
+             "article": "article-journal", "misc": "article", "phdthesis": "thesis",
+             "mastersthesis": "thesis", "incollection": "chapter", "inbook": "chapter",
+             "book": "book", "techreport": "report"}
+
+
+def tidy_bib(raw: str) -> str:
+    """Re-format single-line BibTeX (Crossref returns everything on one line); keep others verbatim."""
+    if raw.strip().count("\n") >= 2:
+        return raw
+    try:
+        import bibtexparser
+        from bibtexparser.bwriter import BibTexWriter
+        from bibtexparser.bparser import BibTexParser
+        db = bibtexparser.loads(raw, parser=BibTexParser(common_strings=True))
+        if db.entries:
+            w = BibTexWriter()
+            w.indent = "    "
+            w.order_entries_by = None
+            w.display_order = ["title", "author", "booktitle", "journal", "year", "month"]
+            return w.write(db)
+    except Exception:
+        pass
+    return raw
+
+
+# --------------------------------------------------------------------------- front matter io
+
+def read_front(path: Path) -> tuple[dict, str]:
+    text = path.read_text(encoding="utf-8")
+    m = re.match(r"^---\s*\n(.*?)\n---\s*\n?(.*)$", text, flags=re.S)
+    if not m:
+        return {}, text
+    try:
+        return yaml.safe_load(m.group(1)) or {}, m.group(2)
+    except yaml.YAMLError:
+        # fall back to a regex read of the title so dedup still works
+        t = re.search(r"^title:\s*['\"]?(.*?)['\"]?\s*$", m.group(1), flags=re.M)
+        return ({"title": t.group(1)} if t else {}), m.group(2)
+
+
+class _Dumper(yaml.SafeDumper):
+    pass
+
+
+def _str_rep(dumper, data):
+    style = "|" if "\n" in data else None
+    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style=style)
+
+
+_Dumper.add_representer(str, _str_rep)
+
+
+def write_front(path: Path, fm: dict, body: str) -> None:
+    head = yaml.dump(fm, Dumper=_Dumper, sort_keys=False, allow_unicode=True, width=10_000)
+    path.write_text(f"---\n{head}---\n{body}", encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- existing publications
+
+ID_PATTERNS = {
+    "anthology": r"aclanthology\.org/(\d{4}\.[a-z0-9-]+\.\d+)",
+    "arxiv": r"arxiv\.org/(?:abs|pdf)/(\d{4}\.\d{4,5})",
+    "openreview": r"openreview\.net/(?:forum|pdf)\?id=([\w-]+)",
+    "doi": r"(?:doi\.org/|doi\s*[:=]\s*[{\"']?)(10\.\d{4,9}/[^\s\"'}]+)",
+}
+
+
+@dataclass
+class ExistingPub:
+    folder: str
+    title: str
+    ids: dict = field(default_factory=dict)
+    status: str = ""          # "", "preliminary", "published" (pubsync-managed pages only)
+    authors: list = field(default_factory=list)
+    year: int | None = None
+
+    def matches(self, pub: Pub) -> bool:
+        for k in ("doi", "arxiv", "anthology", "openreview"):
+            mine, theirs = self.ids.get(k), getattr(pub, k)
+            if mine and theirs and mine.lower().rstrip("/.") == theirs.lower().rstrip("/."):
+                return True
+        return titles_match(self.title, pub.title)
+
+
+class Site:
+    def __init__(self, root: Path, dry_run: bool = False):
+        self.root = root
+        self.pub_dir = root / "content" / "publication"
+        self.post_dir = root / "content" / "post"
+        self.dry_run = dry_run
+        self.pubs: list[ExistingPub] = []
+        self._load()
+
+    def _load(self) -> None:
+        for d in sorted(self.pub_dir.iterdir()):
+            idx = d / "index.md"
+            if not idx.exists():
+                continue
+            fm, _ = read_front(idx)
+            blob = idx.read_text(encoding="utf-8")
+            bib = d / "cite.bib"
+            title = str(fm.get("title") or "")
+            if bib.exists():
+                btxt = bib.read_text(encoding="utf-8", errors="replace")
+                blob += "\n" + btxt
+                if not title:
+                    try:
+                        title = (parse_bib(btxt) or [{}])[0].get("title", "")
+                    except Exception:
+                        pass
+            ids = {}
+            for k, pat in ID_PATTERNS.items():
+                m = re.search(pat, blob, flags=re.I)
+                if m:
+                    ids[k] = m.group(1).rstrip(".,)/")
+            if fm.get("doi"):
+                ids["doi"] = str(fm["doi"]).strip()
+            ps = fm.get("pubsync") or {}
+            dt = str(fm.get("date") or "")
+            self.pubs.append(ExistingPub(folder=d.name, title=title, ids=ids, status=ps.get("status", ""),
+                                         authors=list(fm.get("authors") or []),
+                                         year=int(dt[:4]) if dt[:4].isdigit() else None))
+
+    def find(self, pub: Pub) -> ExistingPub | None:
+        return next((e for e in self.pubs if e.matches(pub)), None)
+
+    def known_names(self, since: int) -> set[str]:
+        """Names of everyone who co-authored a group publication recently (for confirming name hits)."""
+        from .model import name_key
+        return {name_key(a) for e in self.pubs if (e.year or 0) >= since for a in e.authors if a}
+
+    # ----------------------------------------------------------------------- writing publications
+
+    def folder_name(self, pub: Pub, venue: Venue | None) -> str:
+        first = slug(last_name(pub.authors[0])) if pub.authors else "anon"
+        v = f"{venue.key}{venue.year}" if venue else f"pub{pub.year or ''}"
+        words = [w for w in slug(pub.title).split("-") if w]
+        taken = {e.folder for e in self.pubs} | {p.name for p in self.pub_dir.iterdir()}
+        n = 1
+        # first title word(s); skip leading words that carry no meaning
+        while n < len(words) and all(w in STOPWORDS or len(w) < 3 for w in words[:n]):
+            n += 1
+        while True:
+            name = f"{first}-{v}-{'-'.join(words[:n])}".strip("-")
+            if name not in taken:
+                return name
+            if n < min(len(words), 6):
+                n += 1
+            else:
+                i = 2
+                while f"{name}-{i}" in taken:
+                    i += 1
+                return f"{name}-{i}"
+
+    def front_for(self, pub: Pub, venue: Venue | None) -> dict:
+        x = pub.extra
+        ptype = x.get("type") or PUB_TYPES.get(pub.entry_type, "paper-conference")
+        if pub.preliminary and venue and venue.key == "arxiv":
+            ptype = "article"
+        short = x.get("publication_short") or ""
+        if not short and venue:
+            short = "arXiv" if venue.key == "arxiv" else (f"Findings of {venue.label}" if venue.findings else venue.label)
+        publication = x.get("publication") or pub.container or (f"{venue.name} ({venue.label})" if venue and venue.name else short)
+        links = []
+        if pub.anthology:
+            links.append({"name": "ACL Anthology", "url": f"https://aclanthology.org/{pub.anthology}/"})
+        if pub.openreview:
+            links.append({"name": "OpenReview", "url": f"https://openreview.net/forum?id={pub.openreview}"})
+        if pub.arxiv:
+            links.append({"name": "arXiv", "url": f"https://arxiv.org/abs/{pub.arxiv}"})
+        if pub.url and not any(l["url"].rstrip("/") == pub.url.rstrip("/") for l in links) \
+                and "doi.org" not in pub.url and "scholar.google" not in pub.url:
+            links.append({"name": "URL", "url": pub.url})
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        fm = {
+            "title": pub.title,
+            "authors": pub.authors,
+            "date": x.get("date") or pub.date or now.date().isoformat(),
+            "publishDate": now.isoformat().replace("+00:00", "Z"),
+            "publication_types": [ptype],
+            "publication": publication,
+            "publication_short": short,
+            "abstract": pub.abstract,
+            "summary": "",
+            "tags": list(x.get("tags") or []),
+            "featured": False,
+            "doi": "" if (pub.doi or "").lower().startswith("10.48550/") else pub.doi,
+            "url_pdf": x.get("url_pdf") or pub.pdf,
+            "url_code": x.get("url_code", ""),
+            "url_dataset": x.get("url_dataset", ""),
+            "url_slides": x.get("url_slides", ""),
+            "url_poster": x.get("url_poster", ""),
+            "url_video": x.get("url_video", ""),
+            "links": links,
+            "projects": list(x.get("projects") or []),
+            "image": {"caption": "", "focal_point": "", "preview_only": False},
+            "pubsync": {
+                "status": "preliminary" if pub.preliminary else "published",
+                "venue": venue.id if venue else "",
+                "sources": pub.sources,
+                "added": date.today().isoformat(),
+            },
+        }
+        return fm
+
+    def write_pub(self, pub: Pub, venue: Venue | None) -> str:
+        folder = self.folder_name(pub, venue)
+        fm = self.front_for(pub, venue)
+        bib = tidy_bib(pub.bibtex) if pub.bibtex else make_bib(pub)
+        if not self.dry_run:
+            d = self.pub_dir / folder
+            d.mkdir(parents=True)
+            write_front(d / "index.md", fm, "")
+            (d / "cite.bib").write_text(bib.rstrip() + "\n", encoding="utf-8")
+        self.pubs.append(ExistingPub(folder=folder, title=pub.title, status=fm["pubsync"]["status"],
+                                     authors=pub.authors, year=pub.year,
+                                     ids={k: getattr(pub, k) for k in ("doi", "arxiv", "anthology", "openreview") if getattr(pub, k)}))
+        return folder
+
+    def upgrade_pub(self, existing: ExistingPub, pub: Pub, venue: Venue | None) -> None:
+        """A preliminary (manual / preprint) page now has an official record: refresh it in place,
+        keeping anything a human filled in (abstract, code links, projects, tags, ...)."""
+        d = self.pub_dir / existing.folder
+        old, body = read_front(d / "index.md")
+        new = self.front_for(pub, venue)
+        merged = dict(old)
+        for k in ("title", "authors", "date", "publication_types", "publication", "publication_short", "doi"):
+            if new.get(k):
+                merged[k] = new[k]
+        for k in ("abstract", "url_pdf", "url_code", "url_dataset"):
+            if not old.get(k) and new.get(k):
+                merged[k] = new[k]
+        links = list(old.get("links") or [])
+        for l in new["links"]:
+            if not any((o or {}).get("url") == l["url"] for o in links):
+                links.append(l)
+        merged["links"] = links
+        merged["pubsync"] = {**(old.get("pubsync") or {}), **new["pubsync"],
+                             "added": (old.get("pubsync") or {}).get("added", new["pubsync"]["added"]),
+                             "upgraded": date.today().isoformat()}
+        existing.status = merged["pubsync"]["status"]
+        if not self.dry_run:
+            write_front(d / "index.md", merged, body)
+            (d / "cite.bib").write_text((tidy_bib(pub.bibtex) if pub.bibtex else make_bib(pub)).rstrip() + "\n", encoding="utf-8")
+
+    # ----------------------------------------------------------------------- news posts
+
+    def find_post(self, venue: Venue, aliases: list[str]) -> Path | None:
+        names = [f"{venue.key}{venue.year}", f"{venue.key}-{venue.year}", f"{venue.key}_{venue.year}"]
+        names += [a.format(year=venue.year) for a in aliases]
+        for n in names:
+            p = self.post_dir / n / "index.md"
+            if p.exists():
+                return p
+        for p in self.post_dir.glob("*/index.md"):
+            fm, _ = read_front(p)
+            if fm.get("pubsync_venue") == venue.id:
+                return p
+        return None
+
+    def posts_citing(self, folder: str) -> list[Path]:
+        pat = f'page="/publication/{folder}"'
+        return [p for p in self.post_dir.glob("*/index.md") if pat in p.read_text(encoding="utf-8")]
+
+    def _pub_summary(self, folder: str) -> tuple[str, bool]:
+        p = self.pub_dir / folder / "index.md"
+        if not p.exists():  # dry run
+            return f"- {folder}", False
+        fm, _ = read_front(p)
+        authors = list(fm.get("authors") or [])
+        who = f"{last_name(authors[0])} et al." if len(authors) > 2 else " and ".join(last_name(a) for a in authors)
+        line = f'- **{fm.get("title", "")}** ({who})'
+        if fm.get("abstract"):
+            line += f": {first_sentence(str(fm['abstract']))}"
+        return line, "findings" in str(fm.get("publication_short", "")).lower()
+
+    def _render_block(self, venue: Venue, folders: list[str]) -> tuple[str, str]:
+        n = len(folders)
+        nw = NUM_WORDS[n] if n < len(NUM_WORDS) else str(n)
+        summaries = [self._pub_summary(f) for f in folders]
+        n_find = sum(1 for _, f in summaries if f)
+        where = f"the [{venue.name} ({venue.label})]({venue.url})" if venue.name and venue.url else \
+            (f"the {venue.name} ({venue.label})" if venue.name else venue.label)
+        intro = (f"{nw} paper{'s' if n != 1 else ''} from researchers in the DFKI-NLP group "
+                 f"{'have' if n != 1 else 'has'} been accepted to {where}")
+        if n_find:
+            intro += f" ({'all' if n_find == n else n_find} as Findings paper{'s' if n_find != 1 else ''})"
+        intro += "."
+        cites = "\n".join(f'{{{{< cite page="/publication/{f}" view="4" >}}}}' for f in folders)
+        block = f"{BEGIN}\n{intro}\n\n" + "\n".join(s for s, _ in summaries) + f"\n\n{cites}\n{END}\n"
+        title = f"{nw} paper{'s' if n != 1 else ''} by DFKI-NLP authors accepted to {venue.label}"
+        return block, title
+
+    def _projects(self, folders: list[str]) -> list[str]:
+        out: list[str] = []
+        for f in folders:
+            p = self.pub_dir / f / "index.md"
+            if p.exists():
+                out += [x for x in (read_front(p)[0].get("projects") or []) if x not in out]
+        return out
+
+    def create_post(self, venue: Venue, folders: list[str]) -> Path:
+        d = self.post_dir / venue.id
+        block, title = self._render_block(venue, folders)
+        today = date.today().isoformat()
+        fm = {"title": title, "subtitle": "", "summary": "", "authors": [], "tags": [], "categories": [],
+              "date": today, "lastmod": today, "featured": False, "draft": False,
+              "image": {"caption": "", "focal_point": "", "preview_only": False},
+              "projects": self._projects(folders), "pubsync_venue": venue.id}
+        if not self.dry_run:
+            d.mkdir(parents=True, exist_ok=True)
+            write_front(d / "index.md", fm, "\n" + block)
+        return d / "index.md"
+
+    def add_to_post(self, path: Path, venue: Venue, folders: list[str]) -> bool:
+        """Returns True if the post text was regenerated, False if only cite lines were appended
+        (hand-written post: the prose needs a human look)."""
+        # Edit the raw text so hand-written front matter (comments, ordering) survives untouched.
+        raw = path.read_text(encoding="utf-8")
+        m = re.match(r"^(---\s*\n.*?\n---\s*\n?)(.*)$", raw, flags=re.S)
+        front, body = (m.group(1), m.group(2)) if m else ("", raw)
+        fm, _ = read_front(path)
+        cited = re.findall(r'cite page="/publication/([^"]+)"', body)
+        new = [f for f in folders if f not in cited]
+        if not new:
+            return True
+        if BEGIN in body and END in body:
+            pre, rest = body.split(BEGIN, 1)
+            block_old, post = rest.split(END, 1)
+            in_block = re.findall(r'cite page="/publication/([^"]+)"', block_old)
+            block, title = self._render_block(venue, in_block + new)
+            body = pre + block.rstrip("\n") + post
+            if fm.get("pubsync_venue"):
+                front = re.sub(r"^title:.*$", lambda _: "title: " + json.dumps(title, ensure_ascii=False),
+                               front, count=1, flags=re.M)
+            regenerated = True
+        else:
+            lines = "\n".join(f'{{{{< cite page="/publication/{f}" view="4" >}}}}' for f in new)
+            last = list(re.finditer(r"^\{\{<\s*cite .*$", body, flags=re.M))
+            if last:
+                i = last[-1].end()
+                body = body[:i] + "\n" + lines + body[i:]
+            else:
+                body = body.rstrip("\n") + "\n\n" + lines + "\n"
+            regenerated = False
+        front = re.sub(r"^lastmod:.*$", f"lastmod: {date.today().isoformat()}", front, count=1, flags=re.M)
+        if not self.dry_run:
+            path.write_text(front + body, encoding="utf-8")
+        return regenerated
