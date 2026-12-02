@@ -433,14 +433,20 @@ class Site:
                 out += [x for x in (read_front(p)[0].get("projects") or []) if x not in out]
         return out
 
-    def create_post(self, venue: Venue, folders: list[str]) -> Path:
+    def create_post(self, venue: Venue, folders: list[str], month: int | None = None) -> Path:
+        """New news post, dated to the conference: YYYY-MM-01 if the papers' metadata has a month,
+        else YYYY-01-01 (today if the venue year is unknown)."""
         d = self.post_dir / venue.id
         block, title = self._render_block(venue, folders)
-        today = date.today().isoformat()
+        today = date.today()
+        when = date(venue.year, month or 1, 1) if venue.year else today
         fm = {"title": title, "subtitle": "", "summary": "", "authors": [], "tags": [], "categories": [],
-              "date": today, "lastmod": today, "featured": False, "draft": False,
+              "date": when.isoformat()}
+        if when > today:  # Hugo hides future-dated pages; publish now, sort by conference date
+            fm["publishDate"] = today.isoformat()
+        fm.update({"lastmod": today.isoformat(), "featured": False, "draft": False,
               "image": {"caption": "", "focal_point": "", "preview_only": False},
-              "projects": self._projects(folders), "pubsync_venue": venue.id}
+              "projects": self._projects(folders), "pubsync_venue": venue.id})
         if not self.dry_run:
             d.mkdir(parents=True, exist_ok=True)
             write_front(d / "index.md", fm, "\n" + block)

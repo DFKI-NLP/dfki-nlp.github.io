@@ -213,7 +213,7 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
     def has_tracked_author(p: Pub) -> bool:
         return bool({name_key(x) for x in p.authors} & tracked or {full_name_key(x) for x in p.authors} & tracked_strict)
 
-    news: "OrderedDict[str, tuple[Venue, list[str]]]" = OrderedDict()
+    news: "OrderedDict[str, tuple[Venue, list[str], list[int]]]" = OrderedDict()  # venue, folders, months
     for pub in merged:
         existing = site.find(pub)
         label = f"\"{pub.title}\" ({pub.year or '?'}; via {', '.join(pub.sources)})"
@@ -300,11 +300,12 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
                              f"sentence instead of a Claude summary ({why}); check them in the news post")
 
     # ---------------------------------------------------------------- news posts
-    for vid, (venue, folders) in news.items():
+    for vid, (venue, folders, months) in news.items():
         aliases = (venues_cfg.get(venue.key) or {}).get("post_aliases", [])
         post = site.find_post(venue, aliases)
         if post is None:
-            path = site.create_post(venue, folders)
+            month = max(set(months), key=months.count) if months else None
+            path = site.create_post(venue, folders, month=month)
             rep.posts_created.append(f"`{path.parent.name}` with {len(folders)} publication(s)")
         else:
             notes = site.add_to_post(post, venue, folders)
@@ -332,7 +333,10 @@ def _queue_news(news: dict, venue: Venue | None, folder: str, pub: Pub, site: Si
         return
     if venue.workshop_of:  # e.g. BlackboxNLP papers announced in the EMNLP post
         venue = resolver._make(venue.workshop_of, venue.year)
-    news.setdefault(venue.id, (venue, []))[1].append(folder)
+    entry = news.setdefault(venue.id, (venue, [], []))
+    entry[1].append(folder)
+    if pub.year == venue.year and pub.month:   # conference month, if the metadata has one
+        entry[2].append(pub.month)
 
 
 MAIN_EVENTS = {"acl", "emnlp", "naacl", "eacl", "aacl", "coling", "lrec", "konvens", "inlg", "sigdial"}

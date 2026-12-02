@@ -41,7 +41,7 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 .venv/bin/python scripts/pubsync.py add                    # enter an accepted, not yet public paper
 ```
 
-Then check with `hugo server` and commit/push to `src` as usual.
+Then check with `hugo server` (e.g. `conda run -n hugo hugo server`) and commit/push to `src` as usual.
 
 ### Local run with Claude Code
 
@@ -109,6 +109,9 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
 
      The summary is stored as `pubsync.tldr` (with `pubsync.tldr_source`) in the publication's front
      matter. Edit it there and the next regeneration of a generated post picks it up.
+   - New posts are dated to the conference: `YYYY-MM-01` if the papers' metadata has a month,
+     otherwise `YYYY-01-01`. If that date lies in the future, `publishDate` is set to today, because
+     Hugo would otherwise hide the post until the conference. Extended posts keep their date.
    - No news posts for arXiv preprints, theses or journals not listed in `venues.yaml`.
    - `workshops_in_main_post: true` (in `authors.yaml`) announces Anthology workshop papers in the
      post of the co-located main conference (e.g. GeBNLP 2025 → ACL 2025).
