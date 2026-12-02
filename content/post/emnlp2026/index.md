@@ -8,7 +8,7 @@ authors: []
 tags: []
 categories: []
 date: 2026-08-25
-lastmod: 2026-08-25
+lastmod: 2026-12-02
 featured: false
 draft: false
 
@@ -37,6 +37,7 @@ The first paper, titled "Training-Free Character-Length Control in Summarization
 {{< cite page="/publication/baroud-emnlp2026-dpipi" view="4" >}}
 {{< cite page="/publication/wang-emnlp2026-can-llms" view="4" >}}
 {{< cite page="/publication/castle-blackboxnlp2026-sum" view="4" >}}
+{{< cite page="/publication/trautner-wnut2026-nerqual" view="4" >}}
 
 Additional papers:
 
