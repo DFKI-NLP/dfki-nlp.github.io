@@ -295,9 +295,9 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             path = site.create_post(venue, folders)
             rep.posts_created.append(f"`{path.parent.name}` with {len(folders)} publication(s)")
         else:
-            regenerated = site.add_to_post(post, venue, folders)
+            notes = site.add_to_post(post, venue, folders)
             rep.posts_updated.append(f"`{post.parent.name}`: added {', '.join(f'`{f}`' for f in folders)}"
-                                     + ("" if regenerated else " — hand-written post: cite lines appended, please adjust the text"))
+                                     + (f" — {'; '.join(notes)}" if notes else ""))
     return rep
 
 

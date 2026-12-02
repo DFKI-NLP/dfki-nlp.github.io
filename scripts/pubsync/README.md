@@ -74,8 +74,14 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
      It is rebuilt (title count, intro, one line per paper, cite list) when papers are added. Text
      outside the markers is never touched, so write your own introduction above the block, or delete
      the markers to take the post over completely.
-   - Hand-written posts only get the new `{{< cite >}}` lines appended. The PR report flags them so
-     you can adjust the text.
+   - Hand-written posts keep their text. The paper count in the title is increased ("Two papers …"
+     → "Three papers …", "8 papers" → "9 papers"). A short paragraph per new paper goes before the
+     citation list, e.g. *In addition, the paper "…" by Roller et al. has been accepted to the 6th
+     Workshop on Gender Bias in Natural Language Processing (GeBNLP 2025). The paper analyzes …*,
+     and the `{{< cite >}}` lines are appended. Counts in the existing intro text are not touched,
+     so the PR report asks you to check that the intro still fits.
+   - The one-line summaries come from the abstract's contribution sentence ("We propose …" →
+     "The paper proposes …"), or its first sentence if there is none.
    - No news posts for arXiv preprints, theses or journals not listed in `venues.yaml`.
    - `workshops_in_main_post: true` (in `authors.yaml`) announces Anthology workshop papers in the
      post of the co-located main conference (e.g. GeBNLP 2025 → ACL 2025).

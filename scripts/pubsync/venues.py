@@ -38,8 +38,13 @@ class VenueResolver:
                     tokens.append((tok, key))
         self.tokens = sorted(tokens, key=lambda t: -len(t[0]))
 
-    def _make(self, key: str, year: int, findings: bool = False, short: str | None = None) -> Venue:
+    def _make(self, key: str, year: int, findings: bool = False, short: str | None = None,
+              context: str = "") -> Venue:
         v = self.table.get(key, {})
+        if not short and not v and context:
+            # unknown venue: keep the acronym's spelling from the booktitle ("GeBNLP", not "GEBNLP")
+            m = re.search(rf"(?<![A-Za-z]){re.escape(key)}(?![A-Za-z])", context, flags=re.I)
+            short = m.group(0) if m else None
         return Venue(key=key, year=year, short=v.get("short", short or key.upper()),
                      name=v.get("name", ""), url=(v.get("url") or "").format(year=year),
                      news=v.get("news", True), findings=findings, workshop_of=v.get("workshop_of", ""))
@@ -71,7 +76,8 @@ class VenueResolver:
             if m:
                 key = m.group(3)
                 key = {"cl": "cl", "tacl": "tacl"}.get(key, key)
-                return self._make(key, int(m.group(1)), findings=bool(m.group(2)))
+                return self._make(key, int(m.group(1)), findings=bool(m.group(2)),
+                                  context=f"{pub.container} {pub.venue_hint}")
         # 2) explicit venue string (OpenReview "EMNLP 2026 Main", journal/booktitle)
         for text in (pub.venue_hint, pub.container):
             if not text or text.lower() in ("arxiv", "corr"):

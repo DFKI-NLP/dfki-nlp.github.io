@@ -9,7 +9,7 @@ from pathlib import Path
 
 import yaml
 
-from .model import Pub, first_sentence, last_name, make_bib, norm_title, parse_bib, slug, titles_match
+from .model import Pub, last_name, summary_sentence, make_bib, norm_title, parse_bib, slug, titles_match
 from .venues import Venue
 
 STOPWORDS = {"a", "an", "the", "on", "of", "in", "for", "to", "and", "with", "from", "by", "at", "is",
@@ -105,6 +105,27 @@ class ExistingPub:
             if mine and theirs and mine.lower().rstrip("/.") == theirs.lower().rstrip("/."):
                 return True
         return titles_match(self.title, pub.title)
+
+
+_COUNT = re.compile(r"\b(\d+|" + "|".join(NUM_WORDS[1:]) + r")(\s+)(papers?)\b", flags=re.I)
+
+
+def bump_count(title: str, added: int) -> str | None:
+    """'Two papers by … accepted to X' -> 'Three papers by …'; None if the title has no paper count."""
+    m = _COUNT.search(title)
+    if not m:
+        return None
+    word = m.group(1)
+    if word.isdigit():
+        n = int(word) + added
+        new = str(n)
+    else:
+        n = [w.lower() for w in NUM_WORDS].index(word.lower()) + added
+        new = NUM_WORDS[n] if n < len(NUM_WORDS) else str(n)
+        if word.islower():
+            new = new.lower()
+    noun = "paper" if n == 1 else "papers"
+    return title[:m.start()] + f"{new}{m.group(2)}{noun}" + title[m.end():]
 
 
 class Site:
@@ -296,8 +317,34 @@ class Site:
         who = f"{last_name(authors[0])} et al." if len(authors) > 2 else " and ".join(last_name(a) for a in authors)
         line = f'- **{fm.get("title", "")}** ({who})'
         if fm.get("abstract"):
-            line += f": {first_sentence(str(fm['abstract']))}"
+            line += f": {summary_sentence(str(fm['abstract']))}"
         return line, "findings" in str(fm.get("publication_short", "")).lower()
+
+    def _added_paragraph(self, folder: str, post_venue: Venue, first: bool) -> str:
+        """'In addition, the paper "X" by Y et al. has been accepted to …. The paper proposes …'"""
+        p = self.pub_dir / folder / "index.md"
+        fm = read_front(p)[0] if p.exists() else {"title": folder}
+        authors = list(fm.get("authors") or [])
+        who = (f"{last_name(authors[0])} et al." if len(authors) > 2
+               else " and ".join(last_name(a) for a in authors)) or "group members"
+        short = str(fm.get("publication_short") or "").strip("* ")
+        where = ""
+        if short and short.lower() not in (post_venue.label.lower(), f"findings of {post_venue.label}".lower()):
+            # e.g. a co-located workshop: name it
+            full = re.sub(r"^\*?(Proceedings of (the )?)", "", str(fm.get("publication") or "")).strip("* ")
+            acr = short.rsplit(" ", 1)[0].lower()
+            # "… Processing (GeBNLP)" + "(GeBNLP 2025)": drop the name's own trailing acronym
+            full = re.sub(r"\s*\(([^()]*)\)\s*$",
+                          lambda m: "" if acr and acr in m.group(1).lower() else m.group(0), full)
+            where = f" to the {full} ({short})" if full and full != short else f" to {short}"
+        elif short.lower().startswith("findings"):
+            where = " to the Findings"
+        lead = "In addition, the paper" if first else "The paper"
+        also = "" if first else " also"
+        text = f'{lead} "{fm.get("title", folder)}" by {who} has{also} been accepted{where}.'
+        if fm.get("abstract"):
+            text += " " + summary_sentence(str(fm["abstract"]))
+        return text
 
     def _render_block(self, venue: Venue, folders: list[str]) -> tuple[str, str]:
         n = len(folders)
@@ -337,9 +384,9 @@ class Site:
             write_front(d / "index.md", fm, "\n" + block)
         return d / "index.md"
 
-    def add_to_post(self, path: Path, venue: Venue, folders: list[str]) -> bool:
-        """Returns True if the post text was regenerated, False if only cite lines were appended
-        (hand-written post: the prose needs a human look)."""
+    def add_to_post(self, path: Path, venue: Venue, folders: list[str]) -> list[str]:
+        """Add papers to an existing post. Returns notes for the report (empty for generated posts,
+        whose managed block is simply regenerated)."""
         # Edit the raw text so hand-written front matter (comments, ordering) survives untouched.
         raw = path.read_text(encoding="utf-8")
         m = re.match(r"^(---\s*\n.*?\n---\s*\n?)(.*)$", raw, flags=re.S)
@@ -347,8 +394,9 @@ class Site:
         fm, _ = read_front(path)
         cited = re.findall(r'cite page="/publication/([^"]+)"', body)
         new = [f for f in folders if f not in cited]
+        notes: list[str] = []
         if not new:
-            return True
+            return notes
         if BEGIN in body and END in body:
             pre, rest = body.split(BEGIN, 1)
             block_old, post = rest.split(END, 1)
@@ -360,15 +408,28 @@ class Site:
                                front, count=1, flags=re.M)
             regenerated = True
         else:
+            # hand-written post: keep its prose, add a short paragraph per new paper before the
+            # citation list, append the cite lines and bump the paper count in the title
+            paras = "\n\n".join(self._added_paragraph(f, venue, i == 0) for i, f in enumerate(new))
             lines = "\n".join(f'{{{{< cite page="/publication/{f}" view="4" >}}}}' for f in new)
-            last = list(re.finditer(r"^\{\{<\s*cite .*$", body, flags=re.M))
-            if last:
-                i = last[-1].end()
+            cites = list(re.finditer(r"^\{\{<\s*cite .*$", body, flags=re.M))
+            if cites:
+                i = cites[-1].end()
                 body = body[:i] + "\n" + lines + body[i:]
+                j = cites[0].start()
+                body = body[:j].rstrip("\n") + "\n\n" + paras + "\n\n" + body[j:]
             else:
-                body = body.rstrip("\n") + "\n\n" + lines + "\n"
+                body = body.rstrip("\n") + "\n\n" + paras + "\n\n" + lines + "\n"
+            tline = re.search(r"^title:(.*)$", front, flags=re.M)
+            new_title = bump_count(tline.group(1), len(new)) if tline else None
+            if new_title is not None:
+                front = front[:tline.start(1)] + new_title + front[tline.end(1):]
+                notes.append(f"title → `{new_title.strip().strip(chr(34) + chr(39))}`")
+            else:
+                notes.append("no paper count in the title, title unchanged")
+            notes.append("summary paragraph added; check that the intro text still fits")
             regenerated = False
         front = re.sub(r"^lastmod:.*$", f"lastmod: {date.today().isoformat()}", front, count=1, flags=re.M)
         if not self.dry_run:
             path.write_text(front + body, encoding="utf-8")
-        return regenerated
+        return notes
