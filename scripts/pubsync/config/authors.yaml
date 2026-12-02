@@ -22,6 +22,7 @@ since: 2025               # ignore anything published before this year
 import_preprints: true    # create pages for preprints found e.g. via Semantic Scholar/ORCID (never get a news post)
 disabled_sources: [dblp, openreview, dfki, arxiv]  # dfki: Cloudflare bot check; arxiv: name search gives false positives
 workshops_in_main_post: true  # true: announce e.g. a GeBNLP@ACL paper in the ACL post instead of its own post
+claude_summaries: true   # no Semantic Scholar TLDR: let Claude summarize the PDF (needs ANTHROPIC_API_KEY)
 
 authors:
   leonhard-hennig:

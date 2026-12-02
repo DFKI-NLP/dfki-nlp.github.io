@@ -92,5 +92,25 @@ def enrich(ctx: Ctx, pub: Pub, log: list[str]) -> None:
             pub.extra["tldr"] = tldr if tldr.endswith((".", "!", "?")) else tldr + "."
     if not pub.abstract or not pub.extra.get("tldr"):
         attempt("semantic scholar", from_s2)
+    if pub.extra.get("tldr") and not pub.extra.get("tldr_source"):
+        pub.extra["tldr_source"] = "semanticscholar"
+
+    # no TLDR on Semantic Scholar: let Claude write the summary from the PDF (or the abstract)
+    def from_claude():
+        summarizer = ctx.summarizer
+        if summarizer is None:
+            return
+        if not summarizer.available:
+            ctx.summaries_missing += 1
+            return
+        pdf = ctx.http.get_pdf(pub.pdf) if pub.pdf else None
+        text = summarizer.summarize(pub.title, pdf, pub.abstract)
+        if text:
+            pub.extra["tldr"] = text
+            pub.extra["tldr_source"] = "claude (pdf)" if pdf else "claude (abstract)"
+        else:
+            ctx.summaries_missing += 1
+    if not pub.extra.get("tldr"):
+        attempt("claude summary", from_claude)
 
     pub.abstract = re.sub(r"\s+", " ", pub.abstract or "").strip()

@@ -46,7 +46,7 @@ class Http:
         self._last[host] = time.monotonic()
 
     def request(self, method: str, url: str, *, params=None, headers=None, json_body=None,
-                as_json: bool = False, allow_404: bool = False, cache: bool = True):
+                as_json: bool = False, allow_404: bool = False, cache: bool = True, binary: bool = False):
         key = (method, url, tuple(sorted((params or {}).items())), tuple(sorted((headers or {}).items())))
         if cache and key in self._cache:
             return self._cache[key]
@@ -67,12 +67,16 @@ class Http:
                 continue
             break
         assert resp is not None
+        if binary and resp.status_code == 200 and resp.content[:5] == b"%PDF-":
+            return resp.content
         head = resp.text[:6000]
         if any(m in head for m in CHALLENGE_MARKERS) or resp.status_code == 403:
             raise Blocked(f"{host} refused automated access (HTTP {resp.status_code}, bot protection / rate limit)")
         if resp.status_code == 404 and allow_404:
             return None
         resp.raise_for_status()
+        if binary:  # asked for a PDF but got something else (HTML landing page, login wall, ...)
+            return None
         out = resp.json() if as_json else resp.text
         if cache:
             self._cache[key] = out
@@ -80,6 +84,10 @@ class Http:
 
     def get(self, url: str, **kw):
         return self.request("GET", url, **kw)
+
+    def get_pdf(self, url: str) -> bytes | None:
+        """Download a PDF; None if the URL does not serve one."""
+        return self.request("GET", url, cache=False, binary=True, allow_404=True)
 
     def post(self, url: str, **kw):
         kw.setdefault("cache", False)

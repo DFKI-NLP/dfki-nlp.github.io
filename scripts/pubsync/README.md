@@ -28,7 +28,7 @@ Papers that show up after the issue was created are neither imported nor ignored
 
 One-time repository settings: Settings → Actions → General → *Workflow permissions*: enable
 "Allow GitHub Actions to create and approve pull requests". Optional secrets: `OPENREVIEW_USERNAME`,
-`OPENREVIEW_PASSWORD`, `S2_API_KEY`.
+`OPENREVIEW_PASSWORD`, `S2_API_KEY`, `ANTHROPIC_API_KEY` (paper summaries for news posts).
 
 ## Local use
 
@@ -80,11 +80,18 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
      Workshop on Gender Bias in Natural Language Processing (GeBNLP 2025). The paper analyzes …*,
      and the `{{< cite >}}` lines are appended. Counts in the existing intro text are not touched,
      so the PR report asks you to check that the intro still fits.
-   - The one-sentence summaries are Semantic Scholar's TLDRs where available (stored as
-     `pubsync.tldr` in the publication's front matter). Otherwise they come from the abstract's
-     contribution sentence ("We propose …" → "The paper proposes …"), or its first sentence.
-     Set the `S2_API_KEY` secret: without a key, Semantic Scholar often answers "too many requests"
-     and the abstract-based fallback is used.
+   - The one-sentence summaries come from, in this order:
+     1. Semantic Scholar's TLDR. Set the `S2_API_KEY` secret: without a key, Semantic Scholar often
+        answers "too many requests".
+     2. A summary written by Claude (`claude-opus-5-5`) from the paper's PDF, or from the abstract if
+        no PDF can be downloaded. Needs the `ANTHROPIC_API_KEY` secret; switch it off with
+        `claude_summaries: false` in `authors.yaml`. Costs roughly $0.05–0.15 per paper (Opus 5.5:
+        $4 per million input tokens; a 10-page PDF is about 15–30k tokens), and only papers without
+        a TLDR are sent. For manual entries the PDF link you entered is sent as well.
+     3. The abstract's contribution sentence ("We propose …" → "The paper proposes …").
+
+     The summary is stored as `pubsync.tldr` (with `pubsync.tldr_source`) in the publication's front
+     matter. Edit it there and the next regeneration of a generated post picks it up.
    - No news posts for arXiv preprints, theses or journals not listed in `venues.yaml`.
    - `workshops_in_main_post: true` (in `authors.yaml`) announces Anthology workshop papers in the
      post of the co-located main conference (e.g. GeBNLP 2025 → ACL 2025).

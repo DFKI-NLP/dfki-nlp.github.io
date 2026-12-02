@@ -252,7 +252,8 @@ class Site:
                 "venue": venue.id if venue else "",
                 "sources": pub.sources,
                 "added": date.today().isoformat(),
-                **({"tldr": pub.extra["tldr"]} if pub.extra.get("tldr") else {}),
+                **({"tldr": pub.extra["tldr"], "tldr_source": pub.extra.get("tldr_source", "")}
+                   if pub.extra.get("tldr") else {}),
             },
         }
         return fm
