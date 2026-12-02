@@ -12,6 +12,7 @@ from pathlib import Path
 import yaml
 
 from .enrich import enrich
+from .llm import Summarizer
 from .net import Blocked, Http, Unavailable
 from .model import Pub, full_name_key, name_key, norm_title
 from .site import Site
@@ -135,6 +136,7 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
 
     rep = Report()
     ctx = Ctx(Http(), since)
+    ctx.summarizer = Summarizer(enabled=cfg.get("claude_summaries", True))
     site = Site(ROOT, dry_run=dry_run)
     resolver = VenueResolver(venues_cfg)
 
@@ -287,6 +289,11 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             rep.attention.append(f"`{folder}`: {', '.join(notes)}")
         _queue_news(news, venue, folder, pub, site, resolver)
 
+    if ctx.summaries_missing:
+        why = ctx.summarizer.disabled_reason or "Claude gave no usable answer"
+        rep.attention.append(f"{ctx.summaries_missing} paper(s) without a TLDR got the abstract-based summary "
+                             f"sentence instead of a Claude summary ({why}); check them in the news post")
+
     # ---------------------------------------------------------------- news posts
     for vid, (venue, folders) in news.items():
         aliases = (venues_cfg.get(venue.key) or {}).get("post_aliases", [])
@@ -295,9 +302,9 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             path = site.create_post(venue, folders)
             rep.posts_created.append(f"`{path.parent.name}` with {len(folders)} publication(s)")
         else:
-            regenerated = site.add_to_post(post, venue, folders)
+            notes = site.add_to_post(post, venue, folders)
             rep.posts_updated.append(f"`{post.parent.name}`: added {', '.join(f'`{f}`' for f in folders)}"
-                                     + ("" if regenerated else " — hand-written post: cite lines appended, please adjust the text"))
+                                     + (f" — {'; '.join(notes)}" if notes else ""))
     return rep
 
 

@@ -18,22 +18,30 @@ def _anthology_abstract(ctx: Ctx, anth_id: str) -> str:
     return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
 
 
+S2_PAPER_FIELDS = "title,abstract,externalIds,openAccessPdf,tldr"
+
+
 def _semantic_scholar(ctx: Ctx, pub: Pub) -> dict:
+    """Look the paper up on Semantic Scholar by every id we know (S2 does not resolve all of them,
+    e.g. some ACL Anthology ids are only found via their DOI), then by title."""
+    ids = []
     if pub.doi:
-        pid = f"DOI:{pub.doi}"
-    elif pub.arxiv:
-        pid = f"ARXIV:{pub.arxiv}"
-    elif pub.anthology:
-        pid = f"ACL:{pub.anthology}"
-    else:
-        data = ctx.http.get("https://api.semanticscholar.org/graph/v1/paper/search/match",
-                            params={"query": pub.title, "fields": "title,abstract,externalIds,openAccessPdf"},
-                            headers=_s2_headers(), as_json=True, allow_404=True) or {}
-        hit = (data.get("data") or [{}])[0]
-        return hit if hit and titles_match(hit.get("title", ""), pub.title) else {}
-    return ctx.http.get(f"https://api.semanticscholar.org/graph/v1/paper/{pid}",
-                        params={"fields": "title,abstract,externalIds,openAccessPdf"},
+        ids.append(f"DOI:{pub.doi}")
+    if pub.anthology:
+        ids += [f"ACL:{pub.anthology}", f"DOI:10.18653/v1/{pub.anthology}"]
+    if pub.arxiv:
+        ids.append(f"ARXIV:{pub.arxiv}")
+    for pid in dict.fromkeys(ids):
+        d = ctx.http.get(f"https://api.semanticscholar.org/graph/v1/paper/{pid}",
+                         params={"fields": S2_PAPER_FIELDS}, headers=_s2_headers(),
+                         as_json=True, allow_404=True)
+        if d and d.get("paperId"):
+            return d
+    data = ctx.http.get("https://api.semanticscholar.org/graph/v1/paper/search/match",
+                        params={"query": pub.title, "fields": S2_PAPER_FIELDS},
                         headers=_s2_headers(), as_json=True, allow_404=True) or {}
+    hit = (data.get("data") or [{}])[0]
+    return hit if hit and titles_match(hit.get("title", ""), pub.title) else {}
 
 
 def enrich(ctx: Ctx, pub: Pub, log: list[str]) -> None:
@@ -72,12 +80,37 @@ def enrich(ctx: Ctx, pub: Pub, log: list[str]) -> None:
     if not pub.abstract or not pub.arxiv:
         attempt("arxiv", from_arxiv)
 
+    # Semantic Scholar: TLDR (one-sentence summary used in news posts), plus abstract / PDF / arXiv
+    # id if still missing. One lookup per new paper.
     def from_s2():
         d = _semantic_scholar(ctx, pub)
         pub.abstract = pub.abstract or (d.get("abstract") or "")
         pub.arxiv = pub.arxiv or ((d.get("externalIds") or {}).get("ArXiv") or "")
         pub.pdf = pub.pdf or ((d.get("openAccessPdf") or {}).get("url") or "")
-    if not pub.abstract:
+        tldr = ((d.get("tldr") or {}).get("text") or "").strip()
+        if tldr:
+            pub.extra["tldr"] = tldr if tldr.endswith((".", "!", "?")) else tldr + "."
+    if not pub.abstract or not pub.extra.get("tldr"):
         attempt("semantic scholar", from_s2)
+    if pub.extra.get("tldr") and not pub.extra.get("tldr_source"):
+        pub.extra["tldr_source"] = "semanticscholar"
+
+    # no TLDR on Semantic Scholar: let Claude write the summary from the PDF (or the abstract)
+    def from_claude():
+        summarizer = ctx.summarizer
+        if summarizer is None or not summarizer.enabled:
+            return
+        if not summarizer.available:
+            ctx.summaries_missing += 1
+            return
+        pdf = ctx.http.get_pdf(pub.pdf) if pub.pdf else None
+        text = summarizer.summarize(pub.title, pdf, pub.abstract)
+        if text:
+            pub.extra["tldr"] = text
+            pub.extra["tldr_source"] = "claude (pdf)" if pdf else "claude (abstract)"
+        else:
+            ctx.summaries_missing += 1
+    if not pub.extra.get("tldr"):
+        attempt("claude summary", from_claude)
 
     pub.abstract = re.sub(r"\s+", " ", pub.abstract or "").strip()

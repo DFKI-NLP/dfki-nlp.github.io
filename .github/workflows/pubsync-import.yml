@@ -61,6 +61,7 @@ jobs:
           OPENREVIEW_USERNAME: ${{ secrets.OPENREVIEW_USERNAME }}
           OPENREVIEW_PASSWORD: ${{ secrets.OPENREVIEW_PASSWORD }}
           S2_API_KEY: ${{ secrets.S2_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: |
           # read the issue as it is now (with the ticks), not as it was when the comment event fired
           gh issue view "$ISSUE" --json body --jq .body > "$RUNNER_TEMP/issue.md"

@@ -23,6 +23,8 @@ class Ctx:
         self.since = since
         self.notes: list[str] = []
         self._or_token: str | None = None
+        self.summarizer = None          # llm.Summarizer, set by the pipeline
+        self.summaries_missing = 0      # papers that wanted a Claude summary but got none
 
 
 # --------------------------------------------------------------------------- ACL Anthology

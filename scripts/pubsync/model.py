@@ -98,6 +98,63 @@ def first_sentence(text: str, max_len: int = 300) -> str:
     return s if len(s) <= max_len else s[: max_len].rsplit(" ", 1)[0] + " …"
 
 
+_CONTRIB = re.compile(
+    r"^(?:(?:Here|To (?:this end|address (?:this|these)[^,]*)|In this (?:paper|work|study|article)|"
+    r"Therefore|Thus|Specifically|Instead),?\s+)?(we|this (?:paper|work|study|article))\s+(\w+)(.*)$",
+    flags=re.I | re.S)
+
+
+def _third_person(verb: str) -> str:
+    v = verb.lower()
+    if v in ("are", "were", "have"):
+        return {"are": "is", "were": "was", "have": "has"}[v]
+    if v.endswith(("s", "sh", "ch", "x", "z", "o")):
+        return verb + "es"
+    if len(v) > 1 and v.endswith("y") and v[-2] not in "aeiou":
+        return verb[:-1] + "ies"
+    return verb + "s"
+
+
+# verbs converted after "and"/"then"/","; words that are often nouns ("use cases", "test sets",
+# "study design", "report", "release", "benchmark", "address") are deliberately left out
+_VERBS = ["propose", "present", "introduce", "show", "demonstrate", "evaluate", "find", "analyze", "analyse",
+          "provide", "compare", "investigate", "explore", "develop", "apply", "discuss", "describe",
+          "examine", "identify", "achieve", "outperform", "conduct", "collect", "annotate", "assess",
+          "observe", "argue", "highlight", "suggest", "construct", "create", "fine-tune", "finetune",
+          "extend", "reveal", "establish", "quantify", "derive", "leverage", "publish"]
+
+
+def summary_sentence(abstract: str, max_len: int = 350) -> str:
+    """One sentence saying what the paper does, in third person, for news posts.
+    Prefers the contribution sentence ("We propose …", "This paper presents …") over the
+    background sentence the abstract usually starts with."""
+    text = re.sub(r"\s+", " ", abstract or "").strip()
+    if not text:
+        return ""
+    sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z(])", text)
+    for s in sentences:
+        m = _CONTRIB.match(s)
+        if not m:
+            continue
+        subj, verb, rest = m.groups()
+        if subj.lower() == "we":
+            if verb.lower() in ("also", "then", "further", "first", "additionally"):  # "We also propose"
+                nxt = rest.strip().split(" ", 1)
+                if len(nxt) == 2:
+                    verb, rest = nxt[0], " " + nxt[1]
+            out = f"The paper {_third_person(verb)}{rest}"
+        else:
+            out = f"The paper {verb}{rest}"
+        # coordinated verbs: "analyzes X and demonstrate Y" -> "and demonstrates Y"
+        out = re.sub(r"((?:\band|\bthen|,)\s+)(" + "|".join(_VERBS) + r")\b",
+                     lambda m: m.group(1) + _third_person(m.group(2)), out)
+        out = re.sub(r"\b[Oo]ur\b", "its", out)
+        out = re.sub(r"\bwe\b", "the authors", out)
+        out = re.sub(r"\bus\b", "the authors", out)
+        return out if len(out) <= max_len else out[:max_len].rsplit(" ", 1)[0] + " …"
+    return first_sentence(text, max_len)
+
+
 # --------------------------------------------------------------------------- record
 
 @dataclass
