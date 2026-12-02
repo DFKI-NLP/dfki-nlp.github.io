@@ -107,6 +107,13 @@ class ExistingPub:
         return titles_match(self.title, pub.title)
 
 
+def paper_summary(fm: dict) -> str:
+    """One-sentence summary for news posts: Semantic Scholar's TLDR if we have one, otherwise the
+    contribution sentence of the abstract."""
+    tldr = str((fm.get("pubsync") or {}).get("tldr") or "").strip()
+    return tldr or summary_sentence(str(fm.get("abstract") or ""))
+
+
 _COUNT = re.compile(r"\b(\d+|" + "|".join(NUM_WORDS[1:]) + r")(\s+)(papers?)\b", flags=re.I)
 
 
@@ -245,6 +252,7 @@ class Site:
                 "venue": venue.id if venue else "",
                 "sources": pub.sources,
                 "added": date.today().isoformat(),
+                **({"tldr": pub.extra["tldr"]} if pub.extra.get("tldr") else {}),
             },
         }
         return fm
@@ -316,8 +324,9 @@ class Site:
         authors = list(fm.get("authors") or [])
         who = f"{last_name(authors[0])} et al." if len(authors) > 2 else " and ".join(last_name(a) for a in authors)
         line = f'- **{fm.get("title", "")}** ({who})'
-        if fm.get("abstract"):
-            line += f": {summary_sentence(str(fm['abstract']))}"
+        summary = paper_summary(fm)
+        if summary:
+            line += f": {summary}"
         return line, "findings" in str(fm.get("publication_short", "")).lower()
 
     def _added_paragraph(self, folder: str, post_venue: Venue, first: bool) -> str:
@@ -342,8 +351,9 @@ class Site:
         lead = "In addition, the paper" if first else "The paper"
         also = "" if first else " also"
         text = f'{lead} "{fm.get("title", folder)}" by {who} has{also} been accepted{where}.'
-        if fm.get("abstract"):
-            text += " " + summary_sentence(str(fm["abstract"]))
+        summary = paper_summary(fm)
+        if summary:
+            text += " " + summary
         return text
 
     def _render_block(self, venue: Venue, folders: list[str]) -> tuple[str, str]:

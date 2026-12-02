@@ -64,7 +64,7 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
    `manual`, `acl` (ACL Anthology), `dblp`, `scholar`, `semanticscholar`, `openreview`, `orcid`, `dfki`, `arxiv`.
 2. **Merge** records of the same paper (DOI / arXiv / Anthology / OpenReview id, or near-identical title).
 3. **Deduplicate** against all existing `content/publication/*` pages (same keys, from `index.md` and `cite.bib`).
-4. **Enrich**: official BibTeX, abstract (Anthology page → arXiv → Semantic Scholar), PDF and arXiv links.
+4. **Enrich**: official BibTeX, abstract (Anthology page → arXiv → Semantic Scholar), Semantic Scholar TLDR, PDF and arXiv links.
 5. **Write** `content/publication/<last>-<venue><year>-<title words>/` (e.g. `castle-emnlp2026-training`).
    `cite.bib` is the downloaded BibTeX (generated if the source had none). The `pubsync:` block in the
    front matter records status, venue and sources.
@@ -80,8 +80,11 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
      Workshop on Gender Bias in Natural Language Processing (GeBNLP 2025). The paper analyzes …*,
      and the `{{< cite >}}` lines are appended. Counts in the existing intro text are not touched,
      so the PR report asks you to check that the intro still fits.
-   - The one-line summaries come from the abstract's contribution sentence ("We propose …" →
-     "The paper proposes …"), or its first sentence if there is none.
+   - The one-sentence summaries are Semantic Scholar's TLDRs where available (stored as
+     `pubsync.tldr` in the publication's front matter). Otherwise they come from the abstract's
+     contribution sentence ("We propose …" → "The paper proposes …"), or its first sentence.
+     Set the `S2_API_KEY` secret: without a key, Semantic Scholar often answers "too many requests"
+     and the abstract-based fallback is used.
    - No news posts for arXiv preprints, theses or journals not listed in `venues.yaml`.
    - `workshops_in_main_post: true` (in `authors.yaml`) announces Anthology workshop papers in the
      post of the co-located main conference (e.g. GeBNLP 2025 → ACL 2025).
