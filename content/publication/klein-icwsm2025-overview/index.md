@@ -46,9 +46,11 @@ image:
   focal_point: ''
   preview_only: false
 pubsync:
-  status: preliminary
+  status: published
   venue: icwsm-2025
   sources:
   - manual
+  - scholar
   added: '2026-12-02'
+  upgraded: '2026-12-02'
 ---

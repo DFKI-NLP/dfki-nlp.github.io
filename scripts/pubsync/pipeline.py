@@ -14,7 +14,7 @@ import yaml
 from .enrich import enrich
 from .llm import Summarizer
 from .net import Blocked, Http, Unavailable
-from .model import Pub, full_name_key, name_key, norm_title
+from .model import Pub, full_name_key, name_key, norm_title, titles_match
 from .site import Site
 from .sources import NAME_SEARCH_SOURCES, SOURCES, Ctx, profile_id
 from .venues import Venue, VenueResolver
@@ -119,10 +119,13 @@ def add_to_ignore(pub: Pub, note: str) -> None:
 
 def run(*, sources: list[str] | None = None, authors: list[str] | None = None, since: int | None = None,
         dry_run: bool = False, do_enrich: bool = True, log=print,
-        collect_only: bool = False, approve: Callable[[str, Pub], str] | None = None) -> Report:
+        collect_only: bool = False, approve: Callable[[str, Pub], str] | None = None,
+        summaries: dict[str, str] | None = None) -> Report:
     """collect_only: only fill rep.candidates / scholar_only / pending, write nothing.
     approve(kind, pub) -> "yes" | "no" | "ignore" decides about automatically found papers
-    (kind "new") and Scholar-only listings (kind "scholar"); manual entries need no approval."""
+    (kind "new") and Scholar-only listings (kind "scholar"); manual entries need no approval.
+    summaries: {paper title: one-sentence summary} written by hand (or by Claude Code in a local run);
+    they take priority over Semantic Scholar TLDRs and Claude API summaries."""
     if collect_only:
         dry_run, do_enrich = True, False
     cfg = load_yaml("authors.yaml")
@@ -226,6 +229,7 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
                 if collect_only:
                     rep.pending.append(f"Upgrade `{existing.folder}` with the official record ({', '.join(pub.sources)})")
                     continue
+                _apply_summary(pub, summaries, rep)
                 if do_enrich:
                     enrich(ctx, pub, [])
                 venue = resolver.resolve(pub)
@@ -270,6 +274,7 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             if decision != "yes":
                 continue
         enrich_log: list[str] = []
+        _apply_summary(pub, summaries, rep)
         if do_enrich:
             enrich(ctx, pub, enrich_log)
         venue = resolver.resolve(pub)
@@ -306,6 +311,18 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             rep.posts_updated.append(f"`{post.parent.name}`: added {', '.join(f'`{f}`' for f in folders)}"
                                      + (f" — {'; '.join(notes)}" if notes else ""))
     return rep
+
+
+def _apply_summary(pub: Pub, summaries: dict[str, str] | None, rep: Report) -> None:
+    if not summaries:
+        return
+    for title, text in summaries.items():
+        if text and titles_match(title, pub.title):
+            text = " ".join(str(text).split())
+            pub.extra["tldr"] = text if text.endswith((".", "!", "?")) else text + "."
+            pub.extra["tldr_source"] = "manual"
+            rep.stats["summaries used"] = rep.stats.get("summaries used", 0) + 1
+            return
 
 
 def _queue_news(news: dict, venue: Venue | None, folder: str, pub: Pub, site: Site, resolver: VenueResolver) -> None:

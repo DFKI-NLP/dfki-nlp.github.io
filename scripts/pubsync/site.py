@@ -313,6 +313,57 @@ class Site:
                 return p
         return None
 
+    # ----------------------------------------------------------------------- post text (local runs)
+
+    def post_info(self, path: Path) -> dict:
+        """Everything needed to write a post's text: venue, title, and the cited papers."""
+        fm, body = read_front(path)
+        papers = []
+        for folder in dict.fromkeys(re.findall(r'cite page="/publication/([^"]+)"', body)):
+            p = self.pub_dir / folder / "index.md"
+            if not p.exists():
+                papers.append({"folder": folder, "missing": True})
+                continue
+            pfm, _ = read_front(p)
+            ps = pfm.get("pubsync") or {}
+            papers.append({
+                "folder": folder,
+                "title": pfm.get("title", ""),
+                "authors": list(pfm.get("authors") or []),
+                "venue": str(pfm.get("publication_short") or "").strip("* "),
+                "publication": str(pfm.get("publication") or "").strip("* "),
+                "summary": ps.get("tldr", ""),
+                "abstract": str(pfm.get("abstract") or ""),
+                "pdf": pfm.get("url_pdf") or "",
+            })
+        text = body
+        if BEGIN in text and END in text:
+            text = text.replace(BEGIN, "").replace(END, "")
+        cites = list(re.finditer(r"^\{\{<\s*cite .*$", text, flags=re.M))
+        prose = (text[:cites[0].start()] if cites else text).strip()
+        after = text[cites[-1].end():].strip() if cites else ""
+        return {"post": path.parent.name, "title": fm.get("title", ""), "date": str(fm.get("date", "")),
+                "venue": fm.get("pubsync_venue", ""), "current_text": prose,
+                "kept_after_citations": after, "papers": papers}
+
+    def set_post_text(self, path: Path, text: str, title: str | None = None) -> None:
+        """Replace the post's prose with `text`; keep front matter, the citation list and anything
+        after it (e.g. an "Additional papers" list). The post becomes hand-written: no pubsync block."""
+        raw = path.read_text(encoding="utf-8")
+        m = re.match(r"^(---\s*\n.*?\n---\s*\n?)(.*)$", raw, flags=re.S)
+        front, body = (m.group(1), m.group(2)) if m else ("", raw)
+        body = body.replace(BEGIN + "\n", "").replace(BEGIN, "").replace(END + "\n", "").replace(END, "")
+        cites = list(re.finditer(r"^\{\{<\s*cite .*$", body, flags=re.M))
+        cite_lines = "\n".join(c.group(0) for c in cites)
+        tail = body[cites[-1].end():].strip("\n") if cites else ""
+        new_body = "\n" + text.strip() + "\n\n" + cite_lines + "\n" + (f"\n{tail}\n" if tail else "")
+        if title:
+            front = re.sub(r"^title:.*$", lambda _: "title: " + json.dumps(title, ensure_ascii=False),
+                           front, count=1, flags=re.M)
+        front = re.sub(r"^lastmod:.*$", f"lastmod: {date.today().isoformat()}", front, count=1, flags=re.M)
+        if not self.dry_run:
+            path.write_text(front + new_body, encoding="utf-8")
+
     def posts_citing(self, folder: str) -> list[Path]:
         pat = f'page="/publication/{folder}"'
         return [p for p in self.post_dir.glob("*/index.md") if pat in p.read_text(encoding="utf-8")]
