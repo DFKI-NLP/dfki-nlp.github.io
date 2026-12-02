@@ -7,6 +7,8 @@
     python scripts/pubsync.py candidates [--issue body.md]  # list candidates as a GitHub task list
     python scripts/pubsync.py add            # interactively add an accepted-but-not-yet-public paper
     python scripts/pubsync.py post-info emnlp2026        # papers of a news post, for writing its text
+    python scripts/pubsync.py projects-scan --out tags.yaml   # suggest project tags for existing pages
+    python scripts/pubsync.py projects-apply tags.yaml        # write the (edited) tags into the pages
     python scripts/pubsync.py post-text emnlp2026 --text intro.md [--title "…"]   # replace the post text
 """
 from __future__ import annotations
@@ -30,24 +32,39 @@ def _log(args):
     return (lambda *_: None) if args.quiet else (lambda m: print(m, file=sys.stderr))
 
 
-def _ask_each(kind: str, pub) -> str:
-    if kind != "new":
-        return "no"
-    print(f"\n{pub.title} ({pub.year or '?'})\n  {', '.join(pub.authors[:6])}"
-          f"\n  {pub.container or '?'} · via {', '.join(pub.sources)}", file=sys.stderr)
-    while True:
-        a = input("  add? [y]es / [n]o, ask again next time / [i]gnore forever: ").strip().lower()
-        if a[:1] in ("y", "n", "i"):
-            return {"y": "yes", "n": "no", "i": "ignore"}[a[:1]]
+def _asker(projects: dict):
+    """--confirm: ask y/n/ignore for each paper, and for the project tags of the accepted ones."""
+    from .model import cid
+
+    def ask(kind: str, pub) -> str:
+        if kind != "new":
+            return "no"
+        sug = pub.extra.get("_suggestion")
+        print(f"\n{pub.title} ({pub.year or '?'})\n  {', '.join(pub.authors[:6])}"
+              f"\n  {pub.container or '?'} · via {', '.join(pub.sources)}", file=sys.stderr)
+        if sug and sug.unknown:
+            print(f"  acknowledgments also name: {', '.join(sug.unknown)}", file=sys.stderr)
+        while True:
+            a = input("  add? [y]es / [n]o, ask again next time / [i]gnore forever: ").strip().lower()
+            if a[:1] in ("y", "n", "i"):
+                break
+        if a[:1] == "y":
+            default = ", ".join(sug.projects) if sug else ""
+            v = input(f"  projects (comma-separated, '-' for none) [{default}]: ").strip()
+            projects[cid(pub.title)] = [p.strip() for p in re.split(r"[,;]", v or default) if p.strip() not in ("", "-")]
+        return {"y": "yes", "n": "no", "i": "ignore"}[a[:1]]
+    return ask
 
 
 def cmd_run(args) -> int:
-    approve = None
+    approve, projects = None, None
     if args.from_issue:
-        from .issue import approver_from_issue
-        approve = approver_from_issue(Path(args.from_issue).read_text(encoding="utf-8"))
+        from .issue import approver_from_issue, projects_from_issue
+        body = Path(args.from_issue).read_text(encoding="utf-8")
+        approve, projects = approver_from_issue(body), projects_from_issue(body)
     elif args.confirm:
-        approve = _ask_each
+        projects = {}
+        approve = _asker(projects)
     summaries = None
     if args.summaries:
         data = yaml.safe_load(Path(args.summaries).read_text(encoding="utf-8")) or {}
@@ -56,7 +73,7 @@ def cmd_run(args) -> int:
         summaries = {str(k): str(v) for k, v in data.items() if v}
     rep = run(sources=_csv(args.sources), authors=_csv(args.authors), since=args.since,
               dry_run=args.dry_run, do_enrich=not args.no_enrich, log=_log(args), approve=approve,
-              summaries=summaries)
+              summaries=summaries, projects=projects)
     md = rep.markdown(args.dry_run)
     print(md)
     if args.report:
@@ -69,7 +86,9 @@ def cmd_candidates(args) -> int:
     rep = run(sources=_csv(args.sources), authors=_csv(args.authors), since=args.since,
               log=_log(args), collect_only=True)
     since = args.since or int(load_yaml("authors.yaml").get("since", 2025))
-    body = render(rep, since)
+    from .projects import ProjectMatcher
+    matcher = ProjectMatcher(load_yaml("projects.yaml"), ROOT / "content" / "project")
+    body = render(rep, since, sorted(matcher.known, key=str.lower))
     print(f"{len(rep.candidates)} new candidate(s), {len(rep.pending)} automatic change(s), "
           f"{len(rep.scholar_only)} Scholar-only listing(s)", file=sys.stderr)
     if args.issue:
@@ -164,6 +183,72 @@ def cmd_post_text(args) -> int:
     return 0
 
 
+def cmd_projects_scan(args) -> int:
+    """Suggest project tags for existing publication pages from their PDFs' acknowledgments."""
+    from .net import Http
+    from .projects import ProjectMatcher
+    from .site import Site, read_front
+    matcher = ProjectMatcher(load_yaml("projects.yaml"), ROOT / "content" / "project")
+    http = Http()
+    site = Site(ROOT, dry_run=True)
+    out, no_pdf = {}, []
+    for e in site.pubs:
+        if (e.year or 0) < args.since:
+            continue
+        fm, _ = read_front(site.pub_dir / e.folder / "index.md")
+        current = [str(p) for p in fm.get("projects") or []]
+        if current and not args.all:
+            continue
+        url = fm.get("url_pdf") or ""
+        if not url and e.ids.get("anthology"):
+            url = f"https://aclanthology.org/{e.ids['anthology']}.pdf"
+        elif not url and e.ids.get("arxiv"):
+            url = f"https://arxiv.org/pdf/{e.ids['arxiv']}"
+        pdf = None
+        if url:
+            try:
+                pdf = http.get_pdf(url)
+            except Exception:
+                pdf = None
+        if not pdf:
+            no_pdf.append(e.folder)
+            continue
+        sug = matcher.suggest(pdf)
+        if not sug.unknown and set(sug.projects) <= set(current):
+            continue
+        print(f"{e.folder}: {', '.join(sug.projects) or '-'}"
+              + (f"  (also named: {', '.join(sug.unknown)})" if sug.unknown else ""), file=sys.stderr)
+        entry = {"title": fm.get("title", ""), "current": current,
+                 "projects": list(dict.fromkeys(current + sug.projects))}
+        if sug.unknown:
+            entry["also_named"] = sug.unknown
+        out[e.folder] = entry
+    header = ("# Suggested project tags for existing publications (from the acknowledgments in their PDFs).\n"
+              "# Edit `projects` (the full list the page should have), delete entries you don't want to change,\n"
+              "# then run: python scripts/pubsync.py projects-apply <this file>\n"
+              f"# Pages without a downloadable PDF ({len(no_pdf)}): {', '.join(no_pdf)}\n\n")
+    Path(args.out).write_text(header + yaml.safe_dump(out, sort_keys=False, allow_unicode=True, width=120),
+                              encoding="utf-8")
+    print(f"{len(out)} page(s) with suggestions written to {args.out}", file=sys.stderr)
+    return 0
+
+
+def cmd_projects_apply(args) -> int:
+    from .site import Site
+    site = Site(ROOT)
+    data = yaml.safe_load(Path(args.file).read_text(encoding="utf-8")) or {}
+    n = 0
+    for folder, entry in data.items():
+        path = site.pub_dir / folder / "index.md"
+        if not path.exists() or not isinstance(entry, dict) or "projects" not in entry:
+            print(f"skipped {folder}", file=sys.stderr)
+            continue
+        if site.set_projects(path, [str(p) for p in entry["projects"] or []]):
+            n += 1
+    print(f"updated {n} page(s)")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="pubsync", description="Sync DFKI-NLP publications into the Hugo site.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -197,6 +282,14 @@ def main(argv=None) -> int:
     pt.add_argument("--text", required=True, metavar="FILE", help="markdown file with the new text ('-' = stdin)")
     pt.add_argument("--title", help="new post title (optional)")
     pt.set_defaults(fn=cmd_post_text)
+    ps = sub.add_parser("projects-scan", help="suggest project tags for existing publications (writes a YAML file)")
+    ps.add_argument("--since", type=int, default=2020, help="only publications from this year on (default 2020)")
+    ps.add_argument("--all", action="store_true", help="also pages that already have project tags")
+    ps.add_argument("--out", required=True, metavar="FILE")
+    ps.set_defaults(fn=cmd_projects_scan)
+    pa = sub.add_parser("projects-apply", help="write the project tags from a projects-scan file into the pages")
+    pa.add_argument("file")
+    pa.set_defaults(fn=cmd_projects_apply)
     sub.add_parser("add", help="interactively add a publication to manual.yaml and create its page").set_defaults(fn=cmd_add)
     args = ap.parse_args(argv)
     return args.fn(args)

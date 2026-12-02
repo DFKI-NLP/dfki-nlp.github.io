@@ -3,3 +3,4 @@ PyYAML>=6.0
 bibtexparser>=1.4,<2
 pylatexenc>=2.10
 anthropic==2.10.0
+pypdf==7.1.1

@@ -9,3 +9,6 @@ assets/jsconfig.json
 # Python
 .venv/
 __pycache__/
+
+# Hugo
+.hugo_build.lock

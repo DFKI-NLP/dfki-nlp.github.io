@@ -1,0 +1,86 @@
+# Project tags: how to recognise each project in a paper's acknowledgments.
+# Keys are the tags written into publication pages: a folder in content/project/ (linked to its project
+# page) or a project without a page (the tag is shown nowhere, but keeps papers groupable; add a page later).
+#
+#   <project folder>:
+#     names:  [...]   exact, case-sensitive spellings in acknowledgments (default: the folder name)
+#     grants: [...]   grant numbers / funding codes, e.g. "01IW24005" (spaces are ignored)
+#
+# Only the acknowledgment / funding passages of a paper's PDF are searched. Suggestions are confirmed
+# in the candidates issue ("Projects:" line) or in the local run before anything is written.
+# Please add the grant numbers of your projects: names alone miss acknowledgments that only give the code.
+
+BBDC2:
+  names: [BBDC2, BBDC, Berlin Big Data Center]
+  grants: []
+BIFOLD:
+  names: [BIFOLD, Berlin Institute for the Foundations of Learning and Data]
+  grants: [01IS18037A]          # from acknowledgments; BIFOLD24B/25B are matched by the name
+Cora4NLP:
+  names: [Cora4NLP, CORA4NLP]
+  grants: [01IW20010]          # from acknowledgments
+Data4Transparency:
+  names: [Data4Transparency]
+  grants: []
+DEEPLEE:
+  names: [DEEPLEE, DeepLee]
+  grants: []
+GenKI4Media:
+  names: [GenKI4Media]
+  grants: [01MK25004E]          # inferred from two acknowledgments, please check
+KIBA-D:
+  names: [KIBA-D]
+  grants: []
+PLASS:
+  names: [PLASS]
+  grants: []
+SIM3S:
+  names: [SIM3S]
+  grants: [19F2058A]          # from acknowledgments
+Text2Tech:
+  names: [Text2Tech]
+  grants: []
+TRAILS:
+  names: [TRAILS]
+  grants: [01IW24005]          # from acknowledgments
+TSS-MoVe:
+  names: [TSS-MoVe]
+  grants: []
+
+# --- projects without a page in content/project (tags already used on publication pages)
+XAINES:
+  names: [XAINES]
+  grants: [01IW20005]          # from acknowledgments
+PRIMA-AI:
+  names: [PRIMA-AI]
+  grants: [01GP2202]          # from acknowledgments
+KEEPHA:
+  names: [KEEPHA]
+  grants: []
+vALID:
+  names: [vALID]
+  grants: [01GP1903A]          # from acknowledgments
+VERANDA:
+  names: [VERANDA, Veranda]
+  grants: [16KIS2046]          # from acknowledgments
+KIBATIN:
+  names: [KIBATIN]
+  grants: [16SV9040]          # from acknowledgments
+OpenGPT-X:
+  names: [OpenGPT-X]
+  grants: [68GX21007D]          # from acknowledgments
+news-polygraph:
+  names: [news-polygraph, news-Polygraph, newspolygraph]
+  grants: []
+SciLake:
+  names: [SciLake]
+  grants: []
+ADBoard:
+  names: [ADBoard]
+  grants: [01VSF21047]          # inferred from one acknowledgment, please check
+Daystream:
+  names: [Daystream]
+  grants: []
+Green AI Hub Mittelstand:
+  names: [Green AI Hub Mittelstand, Green-AI Hub Mittelstand]
+  grants: []

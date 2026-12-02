@@ -18,13 +18,21 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 1. `git fetch origin && git checkout -b pubsync-local-<yyyy-mm> origin/src` (never work on `src` itself).
 2. Write the candidate list to the scratchpad, not the repo:
    `.venv/bin/python scripts/pubsync.py candidates --quiet --issue <scratchpad>/candidates.md`
-3. Show the user a compact numbered table (title, venue, tracked authors) of the "New publications",
-   plus what is "Applied automatically", and ask which numbers to import. Also ask whether the rest
-   should go to `ignore.yaml` (like unticked boxes in the issue) or be left to be suggested again.
-   Wait for the answer - never pick papers yourself.
-4. Turn the answer into ticks in that file (`- [ ]` → `- [x]` on the chosen `pubsync:new=…` lines).
-   If the rest should *not* be ignored, delete the unchosen `pubsync:new=` lines from the file instead
-   of leaving them unticked (lines missing from the file are neither imported nor ignored).
+3. Show the user a compact numbered table (title, venue, tracked authors, **suggested projects**) of the
+   "New publications", plus what is "Applied automatically", and ask in one question:
+   - which numbers to import,
+   - whether the suggested project tags are right (they come from the papers' acknowledgments; the
+     `Projects:` line under each paper in the file; list the "Acknowledgments also name" funding too,
+     so the user can decide to add a tag for it),
+   - whether the rest should go to `ignore.yaml` (like unticked boxes in the issue) or be left to be
+     suggested again.
+   Wait for the answer - never pick papers or projects yourself.
+4. Turn the answer into the file: ticks (`- [ ]` → `- [x]` on the chosen `pubsync:new=…` lines) and the
+   confirmed tags on each paper's `Projects:` line (comma-separated, `–` for none). If the rest should
+   *not* be ignored, delete the unchosen `pubsync:new=` lines from the file instead of leaving them
+   unticked (lines missing from the file are neither imported nor ignored). If the user wants a new
+   tag for a funding project, add it to `scripts/pubsync/config/projects.yaml` (names + grant number
+   from the acknowledgment) so future papers are matched too.
 
 ## 2. Paper summaries (one per chosen paper)
 
@@ -82,7 +90,7 @@ For every post under "News posts created" / "News posts updated":
    deploy workflow), writing to the scratchpad so `public/` stays untouched:
    `~/Dokumente/code/miniconda3/bin/conda run -n hugo hugo --quiet --destination <scratchpad>/build`
    and confirm the new pages and posts exist under `<scratchpad>/build/publication/` and `…/post/`.
-2. `git add content/publication content/post scripts/pubsync/config/ignore.yaml` and commit
+2. `git add content/publication content/post scripts/pubsync/config/ignore.yaml scripts/pubsync/config/projects.yaml` and commit
    ("Import publications (local run, <month year>)"), ending with the attribution lines the session asks for.
 3. Tell the user the branch name and the PR link `https://github.com/DFKI-NLP/dfki-nlp.github.io/pull/new/<branch>`.
    Push only if the user asks. Paste a short PR description (papers added, posts written/updated, ignored papers).

@@ -103,7 +103,7 @@ def enrich(ctx: Ctx, pub: Pub, log: list[str]) -> None:
         if not summarizer.available:
             ctx.summaries_missing += 1
             return
-        pdf = ctx.http.get_pdf(pub.pdf) if pub.pdf else None
+        pdf = pub.extra.get("_pdf") or (ctx.http.get_pdf(pub.pdf) if pub.pdf else None)
         text = summarizer.summarize(pub.title, pdf, pub.abstract)
         if text:
             pub.extra["tldr"] = text

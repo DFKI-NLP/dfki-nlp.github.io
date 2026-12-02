@@ -31,13 +31,17 @@ def _links(pub: Pub) -> str:
     return " · ".join(links)
 
 
-def render(rep, since: int) -> str:
+def render(rep, since: int, projects_available: list[str] | None = None) -> str:
+    projects_available = projects_available or []
     today = date.today()
     out = [MARKER, f"## Publication candidates – {today:%B %Y}", "",
            f"Publications since {since} found on the authors' profiles that are not on the website yet.", "",
            "**Tick the publications to add, then comment `/import`.** "
            "The import opens a pull request with the publication pages and news posts for review. "
-           "Unticked publications are added to `scripts/pubsync/config/ignore.yaml` and won't be suggested again.", ""]
+           "Unticked publications are added to `scripts/pubsync/config/ignore.yaml` and won't be suggested again.", "",
+           "**Project tags:** each paper has a `Projects:` line, pre-filled from the projects its acknowledgments "
+           "name. To change it, edit the issue and change the line (comma-separated tags, or `–` for none). "
+           "Known tags (project pages and `scripts/pubsync/config/projects.yaml`): " + ", ".join(f"`{p}`" for p in projects_available) + ".", ""]
 
     out.append(f"### New publications ({len(rep.candidates)})")
     if not rep.candidates:
@@ -57,6 +61,12 @@ def render(rep, since: int) -> str:
         if _links(pub):
             detail += f" · {_links(pub)}"
         out.append(f"  {detail}")
+        sug = pub.extra.get("_suggestion")
+        chosen = ", ".join(sug.projects) if sug and sug.projects else "–"
+        why = "" if sug and sug.has_pdf else " (no PDF found, please check)"
+        out.append(f"  Projects: {chosen}{why}")
+        if sug and sug.unknown:
+            out.append(f"  <sub>Acknowledgments also name (no project tag yet): {', '.join(sug.unknown)}</sub>")
     out.append("")
 
     if rep.pending:
@@ -111,3 +121,26 @@ def approver_from_issue(body: str):
             return "yes" if ticked else "ignore"
         return "ignore" if ticked else "no"   # scholar: ticked = stop reporting
     return approve
+
+
+PROJECTS_LINE = re.compile(r"^\s+\**Projects:?\**\s*(.*)$")
+
+
+def projects_from_issue(body: str) -> dict[str, list[str]]:
+    """{paper id: [project folders]} from the `Projects:` lines under the new-publication checkboxes."""
+    out: dict[str, list[str]] = {}
+    current = None
+    for line in (body or "").splitlines():
+        m = LINE.match(line)
+        if m:
+            current = m.group(3) if m.group(2) == "new" else None
+            continue
+        if re.match(r"^\s*[-*] ", line) or line.startswith("#"):
+            current = None
+            continue
+        m = PROJECTS_LINE.match(line)
+        if m and current:
+            value = re.sub(r"\([^)]*\)", "", m.group(1)).replace("`", "")
+            parts = [v.strip(" *_") for v in re.split(r"[,;]", value)]
+            out[current] = [v for v in parts if v and v not in ("–", "-", "—", "none")]
+    return out
