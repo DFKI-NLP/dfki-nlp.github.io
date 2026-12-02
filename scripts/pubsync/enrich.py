@@ -98,7 +98,7 @@ def enrich(ctx: Ctx, pub: Pub, log: list[str]) -> None:
     # no TLDR on Semantic Scholar: let Claude write the summary from the PDF (or the abstract)
     def from_claude():
         summarizer = ctx.summarizer
-        if summarizer is None:
+        if summarizer is None or not summarizer.enabled:
             return
         if not summarizer.available:
             ctx.summaries_missing += 1

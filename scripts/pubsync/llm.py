@@ -34,6 +34,7 @@ class Summarizer:
 
     def __init__(self, enabled: bool = True):
         self.disabled_reason = ""
+        self.enabled = enabled          # False: switched off on purpose, nothing to report
         self._client = None
         if not enabled:
             self.disabled_reason = "disabled in authors.yaml (claude_summaries: false)"
