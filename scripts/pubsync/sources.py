@@ -127,7 +127,7 @@ def src_scholar(ctx: Ctx, slug: str, a: dict, ident: str) -> list[Pub]:
         pub = Pub(title=clean(t.group(1)), year=int(y.group(1)),
                   authors=[x.strip() for x in clean(grays[0]).split(",")] if grays else [],
                   container=clean(grays[1]) if len(grays) > 1 else "",
-                  url=f"https://scholar.google.com/citations?user={ident}",
+                  # no url: the profile URL is not the paper's, and would leak into merged records
                   detect_only=True, sources=["scholar"])
         out.append(pub)
     return out

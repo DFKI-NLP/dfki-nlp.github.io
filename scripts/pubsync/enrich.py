@@ -113,4 +113,6 @@ def enrich(ctx: Ctx, pub: Pub, log: list[str]) -> None:
     if not pub.extra.get("tldr"):
         attempt("claude summary", from_claude)
 
+    if pub.arxiv and not pub.pdf:  # arXiv API may be unreachable, but the PDF URL is predictable
+        pub.pdf = f"https://arxiv.org/pdf/{pub.arxiv}"
     pub.abstract = re.sub(r"\s+", " ", pub.abstract or "").strip()
