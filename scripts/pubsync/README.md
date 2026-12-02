@@ -19,7 +19,7 @@ venue in `content/post/`.
    Only people with write access to the repository can do this.
 3. `.github/workflows/pubsync-import.yml` creates the pages and news posts for the ticked papers. It adds
    the **unticked** ones to `config/ignore.yaml`, so they are not suggested again. Then it opens a
-   pull request `pubsync/import-<issue>` → `src` and closes the issue with a link to it.
+   pull request `pubsync-import-<issue>` → `src` and closes the issue with a link to it.
 4. **Review the PR** (news post texts, venues), then merge. Merging deploys the site as usual.
 
 The candidate list can also be generated on demand: Actions → "Publication candidates" → *Run workflow*.

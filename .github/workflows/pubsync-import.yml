@@ -74,7 +74,8 @@ jobs:
         uses: peter-evans/create-pull-request@v7
         with:
           base: src
-          branch: pubsync/import-${{ github.event.issue.number }}
+          # no "/" in the name: it would clash with a branch called "pubsync" (Git ref directory/file conflict)
+          branch: pubsync-import-${{ github.event.issue.number }}
           delete-branch: true
           add-paths: |
             content/publication/**
