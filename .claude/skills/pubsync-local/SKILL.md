@@ -69,13 +69,19 @@ For every post under "News posts created" / "News posts updated":
    - Keep facts from the current text that are not derivable from the papers (dates, location,
      links to labs/projects, remarks about other groups' papers). Don't invent facts.
    - Plain markdown paragraphs, no headings, no citation shortcodes (they are kept automatically).
+   New posts are dated to the conference (`YYYY-MM-01` from the papers' metadata, or `YYYY-01-01`;
+   a future date gets `publishDate` = today so the post is visible now). Keep that date; extended
+   posts keep their original date.
 3. Update the post. Give a title whose paper count matches the post:
    `.venv/bin/python scripts/pubsync.py post-text <post> --text <scratchpad>/<post>.md --title "…"`
 4. Show the user the new text and ask for changes before committing.
 
 ## 5. Branch for the user
 
-1. If `hugo` is installed, run `hugo --quiet` once to check the site builds; otherwise say it wasn't checked.
+1. Check that the site builds with the Hugo from the `hugo` conda environment (same version as the
+   deploy workflow), writing to the scratchpad so `public/` stays untouched:
+   `~/Dokumente/code/miniconda3/bin/conda run -n hugo hugo --quiet --destination <scratchpad>/build`
+   and confirm the new pages and posts exist under `<scratchpad>/build/publication/` and `…/post/`.
 2. `git add content/publication content/post scripts/pubsync/config/ignore.yaml` and commit
    ("Import publications (local run, <month year>)"), ending with the attribution lines the session asks for.
 3. Tell the user the branch name and the PR link `https://github.com/DFKI-NLP/dfki-nlp.github.io/pull/new/<branch>`.
