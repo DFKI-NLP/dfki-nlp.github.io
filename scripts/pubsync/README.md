@@ -41,7 +41,24 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 .venv/bin/python scripts/pubsync.py add                    # enter an accepted, not yet public paper
 ```
 
-Then check with `hugo server` and commit/push to `src` as usual. (`run` without `--confirm` imports
+Then check with `hugo server` and commit/push to `src` as usual.
+
+### Local run with Claude Code
+
+In Claude Code, run **`/pubsync-local`** (skill in `.claude/skills/pubsync-local/SKILL.md`). Claude
+lists the candidates and asks which papers to import. It reads the chosen papers' PDFs and writes their
+summaries, runs the import, writes a coherent text for each affected news post, and prepares a
+branch for you to push. No API keys are needed. The building blocks, usable without Claude too:
+
+```bash
+.venv/bin/python scripts/pubsync.py run --from-issue candidates.md --summaries summaries.yaml
+.venv/bin/python scripts/pubsync.py post-info emnlp2026            # papers of a post, as YAML
+.venv/bin/python scripts/pubsync.py post-text emnlp2026 --text intro.md --title "…"
+```
+
+`summaries.yaml` maps paper titles to one-sentence summaries; they take priority over Semantic Scholar
+and the Claude API. `post-text` replaces a post's text but keeps front matter, the citation list and
+anything after it; the post then counts as hand-written (later automatic updates append to it). (`run` without `--confirm` imports
 everything it finds.)
 
 ## Configuration (`scripts/pubsync/config/`)

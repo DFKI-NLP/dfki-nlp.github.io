@@ -3,8 +3,11 @@
     python scripts/pubsync.py run [--dry-run] [--since 2025] [--authors a,b] [--sources acl,orcid] [--report FILE]
     python scripts/pubsync.py run --confirm  # ask y/n/ignore for each found paper
     python scripts/pubsync.py run --from-issue body.md   # import what was ticked in the candidates issue
+    python scripts/pubsync.py run --confirm --summaries summaries.yaml   # with hand-written summaries
     python scripts/pubsync.py candidates [--issue body.md]  # list candidates as a GitHub task list
     python scripts/pubsync.py add            # interactively add an accepted-but-not-yet-public paper
+    python scripts/pubsync.py post-info emnlp2026        # papers of a news post, for writing its text
+    python scripts/pubsync.py post-text emnlp2026 --text intro.md [--title "…"]   # replace the post text
 """
 from __future__ import annotations
 
@@ -45,8 +48,15 @@ def cmd_run(args) -> int:
         approve = approver_from_issue(Path(args.from_issue).read_text(encoding="utf-8"))
     elif args.confirm:
         approve = _ask_each
+    summaries = None
+    if args.summaries:
+        data = yaml.safe_load(Path(args.summaries).read_text(encoding="utf-8")) or {}
+        if isinstance(data, list):  # [{title: ..., summary: ...}, ...]
+            data = {str(e["title"]): str(e["summary"]) for e in data if e and e.get("title") and e.get("summary")}
+        summaries = {str(k): str(v) for k, v in data.items() if v}
     rep = run(sources=_csv(args.sources), authors=_csv(args.authors), since=args.since,
-              dry_run=args.dry_run, do_enrich=not args.no_enrich, log=_log(args), approve=approve)
+              dry_run=args.dry_run, do_enrich=not args.no_enrich, log=_log(args), approve=approve,
+              summaries=summaries)
     md = rep.markdown(args.dry_run)
     print(md)
     if args.report:
@@ -126,6 +136,34 @@ def cmd_add(args) -> int:
     return 0
 
 
+def _post_path(name: str) -> Path:
+    p = Path(name)
+    if p.name == "index.md":
+        return p
+    p = ROOT / "content" / "post" / Path(name).name / "index.md"
+    if not p.exists():
+        raise SystemExit(f"no news post {p}")
+    return p
+
+
+def cmd_post_info(args) -> int:
+    from .site import Site
+    info = Site(ROOT, dry_run=True).post_info(_post_path(args.post))
+    print(yaml.safe_dump(info, sort_keys=False, allow_unicode=True, width=120))
+    return 0
+
+
+def cmd_post_text(args) -> int:
+    from .site import Site
+    text = Path(args.text).read_text(encoding="utf-8") if args.text != "-" else sys.stdin.read()
+    if not text.strip():
+        raise SystemExit("empty text")
+    path = _post_path(args.post)
+    Site(ROOT).set_post_text(path, text, title=args.title)
+    print(f"updated {path.relative_to(ROOT)}")
+    return 0
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="pubsync", description="Sync DFKI-NLP publications into the Hugo site.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -137,6 +175,8 @@ def main(argv=None) -> int:
     r.add_argument("--no-enrich", action="store_true", help="skip abstract/PDF lookups")
     r.add_argument("--report", help="also write the markdown report to this file")
     r.add_argument("--quiet", action="store_true")
+    r.add_argument("--summaries", metavar="FILE",
+                   help="YAML {paper title: one-sentence summary}; used instead of Semantic Scholar / Claude API summaries")
     g = r.add_mutually_exclusive_group()
     g.add_argument("--confirm", action="store_true", help="ask for each found publication before adding it")
     g.add_argument("--from-issue", metavar="FILE",
@@ -149,6 +189,14 @@ def main(argv=None) -> int:
     c.add_argument("--sources")
     c.add_argument("--quiet", action="store_true")
     c.set_defaults(fn=cmd_candidates)
+    pi = sub.add_parser("post-info", help="print a news post's papers (titles, abstracts, summaries) as YAML")
+    pi.add_argument("post", help="post folder name, e.g. emnlp2026")
+    pi.set_defaults(fn=cmd_post_info)
+    pt = sub.add_parser("post-text", help="replace a news post's text, keeping front matter and citations")
+    pt.add_argument("post", help="post folder name, e.g. emnlp2026")
+    pt.add_argument("--text", required=True, metavar="FILE", help="markdown file with the new text ('-' = stdin)")
+    pt.add_argument("--title", help="new post title (optional)")
+    pt.set_defaults(fn=cmd_post_text)
     sub.add_parser("add", help="interactively add a publication to manual.yaml and create its page").set_defaults(fn=cmd_add)
     args = ap.parse_args(argv)
     return args.fn(args)
