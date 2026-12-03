@@ -12,37 +12,37 @@
 
 BBDC2:
   names: [BBDC2, BBDC, Berlin Big Data Center]
-  grants: []
+  grants: [01IS18025A,01IS18025E,01IS14013E]
 BIFOLD:
   names: [BIFOLD, Berlin Institute for the Foundations of Learning and Data]
-  grants: [01IS18037A]          # from acknowledgments; BIFOLD24B/25B are matched by the name
+  grants: [01IS18037A]
 Cora4NLP:
   names: [Cora4NLP, CORA4NLP]
-  grants: [01IW20010]          # from acknowledgments
+  grants: [01IW20010]          
 Data4Transparency:
   names: [Data4Transparency]
   grants: []
 DEEPLEE:
   names: [DEEPLEE, DeepLee]
-  grants: []
+  grants: [01IW17001]
 GenKI4Media:
   names: [GenKI4Media]
   grants: [01MK25004E]          # inferred from two acknowledgments, please check
 KIBA-D:
   names: [KIBA-D]
-  grants: []
+  grants: [202501 KIBA-D]
 PLASS:
   names: [PLASS]
-  grants: []
+  grants: [01MD19003E]
 SIM3S:
   names: [SIM3S]
   grants: [19F2058A]          # from acknowledgments
 Text2Tech:
   names: [Text2Tech]
-  grants: []
+  grants: [01IS22017B]
 TRAILS:
   names: [TRAILS]
-  grants: [01IW24005]          # from acknowledgments
+  grants: [16IW24005]          # from acknowledgments
 TSS-MoVe:
   names: [TSS-MoVe]
   grants: []
@@ -71,16 +71,16 @@ OpenGPT-X:
   grants: [68GX21007D]          # from acknowledgments
 news-polygraph:
   names: [news-polygraph, news-Polygraph, newspolygraph]
-  grants: []
+  grants: [03RU2U151C]
 SciLake:
   names: [SciLake]
-  grants: []
+  grants: [101058573]
 ADBoard:
   names: [ADBoard]
   grants: [01VSF21047]          # inferred from one acknowledgment, please check
 Daystream:
   names: [Daystream]
-  grants: []
+  grants: [19F2031A]
 Green AI Hub Mittelstand:
   names: [Green AI Hub Mittelstand, Green-AI Hub Mittelstand]
   grants: []
