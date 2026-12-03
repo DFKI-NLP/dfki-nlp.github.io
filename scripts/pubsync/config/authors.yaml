@@ -23,7 +23,7 @@ site:                     # what differs between websites using this tool (the c
   researchers: researchers in the DFKI-NLP group   # "Five papers from <researchers> have been accepted …"
   repo: DFKI-NLP/dfki-nlp.github.io
   branch: src             # branch the website is built from (also set in .github/workflows/pubsync*.yml)
-  folder_style: venue     # venue: hennig-emnlp2025-title; acl: hennig-etal-2025-title (ACL Anthology keys)
+  folder_style: acl       # acl: hennig-etal-2025-title (ACL Anthology keys; since 2026-12); venue: hennig-emnlp2025-title
   require_projects: []    # e.g. [TRAILS]: only suggest papers whose acknowledgments name one of these projects
   hugo: ~/Dokumente/code/miniconda3/bin/conda run -n hugo hugo   # local Hugo (deploy version) for the local run's build check
 

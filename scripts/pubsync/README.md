@@ -96,7 +96,7 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
 2. **Merge** records of the same paper (DOI / arXiv / Anthology / OpenReview id, or near-identical title).
 3. **Deduplicate** against all existing `content/publication/*` pages (same keys, from `index.md` and `cite.bib`).
 4. **Enrich**: official BibTeX, abstract (Anthology page → arXiv → Semantic Scholar), Semantic Scholar TLDR, PDF and arXiv links.
-5. **Write** `content/publication/<last>-<venue><year>-<title words>/` (e.g. `castle-emnlp2026-training`).
+5. **Write** `content/publication/<folder>/`, named after `site.folder_style`: `acl` like ACL Anthology keys (`castle-etal-2026-training`, `castle-hennig-2026-training`, `castle-2026-training`), or `venue` (`castle-emnlp2026-training`).
    `cite.bib` is the downloaded BibTeX (generated if the source had none). The `pubsync:` block in the
    front matter records status, venue and sources.
 6. **News**: one post per venue, `content/post/<acronym>-<year>/`. Posts that already exist for the venue
