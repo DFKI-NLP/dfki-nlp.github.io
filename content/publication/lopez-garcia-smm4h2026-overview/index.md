@@ -50,7 +50,7 @@ url_video: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2026.smm4h-1.53/
-projects: []
+projects: [BIFOLD]
 image:
   caption: ''
   focal_point: ''

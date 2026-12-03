@@ -16,4 +16,5 @@ abstract: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2025.findings-acl.759/
+projects: [BIFOLD, Medinym]
 ---

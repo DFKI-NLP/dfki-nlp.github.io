@@ -14,4 +14,5 @@ abstract: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2024.bionlp-1.1
+projects: [BIFOLD, KEEPHA]
 ---

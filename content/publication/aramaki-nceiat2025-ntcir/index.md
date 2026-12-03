@@ -37,7 +37,7 @@ url_video: ''
 links:
 - name: URL
   url: https://www.semanticscholar.org/paper/756c53cbdf74bd1b579a12881f7622358a444baf
-projects: []
+projects: [BIFOLD, SmartNTx]
 image:
   caption: ''
   focal_point: ''

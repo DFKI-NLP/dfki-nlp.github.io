@@ -39,7 +39,7 @@ links:
   url: https://arxiv.org/abs/2606.30312
 - name: URL
   url: https://www.semanticscholar.org/paper/dcb81655c48644cee15ddf387d9b9228588d5cd0
-projects: []
+projects: [VERANDA]
 image:
   caption: ''
   focal_point: ''

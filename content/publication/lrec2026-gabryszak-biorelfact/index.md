@@ -20,6 +20,7 @@ links:
 - name: URL
   url: https://lrec.elra.info/lrec2026-main-602
 
+projects: [TRAILS]
 ---
 
 ---

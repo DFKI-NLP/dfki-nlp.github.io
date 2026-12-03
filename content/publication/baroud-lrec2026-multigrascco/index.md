@@ -17,4 +17,5 @@ abstract: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2026.lrec-1.529/
+projects: [BIFOLD, Medinym]
 ---

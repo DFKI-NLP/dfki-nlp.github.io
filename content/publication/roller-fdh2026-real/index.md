@@ -42,7 +42,7 @@ url_slides: ''
 url_poster: ''
 url_video: ''
 links: []
-projects: []
+projects: [SmartNTx]
 image:
   caption: ''
   focal_point: ''

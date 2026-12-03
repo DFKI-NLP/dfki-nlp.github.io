@@ -19,4 +19,5 @@ links:
 - name: URL
   url: https://arxiv.org/abs/2601.00282
 
+projects: [BIFOLD, VERANDA]
 ---

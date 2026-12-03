@@ -16,4 +16,5 @@ abstract: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2026.eacl-demo.13/
+projects: [BIFOLD]
 ---

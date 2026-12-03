@@ -34,7 +34,7 @@ url_video: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2025.gebnlp-1.25/
-projects: []
+projects: [PRIMA-AI, KIBATIN, SmartNTx]
 image:
   caption: ''
   focal_point: ''

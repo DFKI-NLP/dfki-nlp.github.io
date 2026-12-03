@@ -42,7 +42,7 @@ Text2Tech:
   grants: [01IS22017B]
 TRAILS:
   names: [TRAILS]
-  grants: [16IW24005]          # from acknowledgments
+  grants: [01IW24005, 16IW24005]          # grant number changed during the project; both are used
 TSS-MoVe:
   names: [TSS-MoVe]
   grants: []
@@ -84,3 +84,27 @@ Daystream:
 Green AI Hub Mittelstand:
   names: [Green AI Hub Mittelstand, Green-AI Hub Mittelstand]
   grants: []
+QURATOR:
+  names: [QURATOR, Qurator]
+  grants: [03WKDA1A]
+Medinym:
+  names: [Medinym, MEDINYM]
+  grants: [16KISA006,16KISA007]
+SmartNTx:
+  names: [SmartNTx, smartNTX, SmartNTX]
+  grants: [01NVF21116]          # from acknowledgments
+SocialWear:
+  names: [SocialWear]
+  grants: [01IW20002]          # from acknowledgments
+SPEAKER:
+  names: [SPEAKER]
+  grants: [01MK20011R]          # from acknowledgments
+PANQURA:
+  names: [PANQURA]
+  grants: [03COV03E]
+TextQ:
+  names: [TextQ]
+  grants: [MO 1038/31-1, 436813723]
+QT-Launchpad:
+  names: [QT-Launchpad, QTLaunchPad, QTLaunchpad, QT-LaunchPad]
+  grants: [296347]
