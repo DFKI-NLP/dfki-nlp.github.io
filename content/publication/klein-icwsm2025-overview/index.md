@@ -40,7 +40,7 @@ url_video: ''
 links:
 - name: URL
   url: https://workshop-proceedings.icwsm.org/pdf/2025_55.pdf
-projects: []
+projects: [BIFOLD, KEEPHA]
 image:
   caption: ''
   focal_point: ''

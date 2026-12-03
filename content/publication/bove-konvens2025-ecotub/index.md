@@ -14,4 +14,5 @@ abstract: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2025.konvens-2.19/
+projects: [BIFOLD]
 ---

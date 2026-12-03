@@ -84,3 +84,12 @@ Daystream:
 Green AI Hub Mittelstand:
   names: [Green AI Hub Mittelstand, Green-AI Hub Mittelstand]
   grants: []
+QURATOR:
+  names: [QURATOR, Qurator]
+  grants: []
+Medinym:
+  names: [Medinym, MEDINYM]
+  grants: []
+SmartNTx:
+  names: [SmartNTx, smartNTX, SmartNTX]
+  grants: [01NVF21116]          # from acknowledgments

@@ -27,6 +27,7 @@ links:
 - name: URL
   url: https://arxiv.org/abs/2601.07648
 
+projects: [BIFOLD, GenKI4Media]
 ---
 
 ---

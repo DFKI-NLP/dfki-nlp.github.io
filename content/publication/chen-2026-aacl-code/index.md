@@ -18,6 +18,7 @@ links:
 - name: URL
   url: https://aclanthology.org/2026.findings-aacl.31 
 
+projects: [GenKI4Media, ADBoard]
 ---
 
 ---

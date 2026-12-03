@@ -23,4 +23,5 @@ abstract: ''
 links:
 - name: ACL Anthology
   url: https://aclanthology.org/2026.legal-1.11/
+projects: [BIFOLD, VERANDA]
 ---
