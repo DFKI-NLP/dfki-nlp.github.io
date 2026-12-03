@@ -7,8 +7,8 @@ summary: ""
 authors: []
 tags: []
 categories: []
-date: 2025-06-11T09:24:01+02:00
-lastmod: 2026-12-02
+date: 2025-06-11
+lastmod: 2025-06-11
 featured: false
 draft: false
 
