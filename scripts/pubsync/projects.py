@@ -78,7 +78,8 @@ class ProjectMatcher:
         joined = " … ".join(passages)
         compact = re.sub(r"\s+", "", joined)
         found = [f for f, (pats, grants) in self.rules.items()
-                 if any(p.search(joined) for p in pats) or any(g in compact for g in grants)]
+                 if any(p.search(joined) for p in pats)
+                 or any(re.search(rf"(?<![0-9]){re.escape(g)}(?![0-9])", compact) for g in grants)]
         # names/grants in the passage that no project accounts for
         claimed = set()
         for f in found:

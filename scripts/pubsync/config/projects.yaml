@@ -101,7 +101,10 @@ SPEAKER:
   grants: [01MK20011R]          # from acknowledgments
 PANQURA:
   names: [PANQURA]
-  grants: []
+  grants: [03COV03E]
 TextQ:
   names: [TextQ]
-  grants: []
+  grants: [MO 1038/31-1, 436813723]
+QT-Launchpad:
+  names: [QT-Launchpad, QTLaunchPad, QTLaunchpad, QT-LaunchPad]
+  grants: [296347]
