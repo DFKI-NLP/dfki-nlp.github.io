@@ -250,7 +250,7 @@ def cmd_projects_apply(args) -> int:
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="pubsync", description="Sync DFKI-NLP publications into the Hugo site.")
+    ap = argparse.ArgumentParser(prog="pubsync", description="Sync the group's publications into the Hugo site.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="fetch new publications and write pages/news posts")
     r.add_argument("--dry-run", action="store_true", help="only report what would be done")

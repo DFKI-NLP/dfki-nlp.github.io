@@ -10,6 +10,7 @@ from pathlib import Path
 import yaml
 
 from .model import Pub, last_name, summary_sentence, make_bib, norm_title, parse_bib, slug, titles_match
+from .settings import site as site_settings
 from .venues import Venue
 
 STOPWORDS = {"a", "an", "the", "on", "of", "in", "for", "to", "and", "with", "from", "by", "at", "is",
@@ -186,13 +187,23 @@ class Site:
 
     def folder_name(self, pub: Pub, venue: Venue | None) -> str:
         first = slug(last_name(pub.authors[0])) if pub.authors else "anon"
-        v = f"{venue.key}{venue.year}" if venue else f"pub{pub.year or ''}"
+        if site_settings()["folder_style"] == "acl":
+            # ACL Anthology bibkey style: hennig-2025-title, hennig-binder-2025-title, hennig-etal-2025-title
+            if len(pub.authors) == 2:
+                first += "-" + slug(last_name(pub.authors[1]))
+            elif len(pub.authors) > 2:
+                first += "-etal"
+            v = str(pub.year or (venue.year if venue else "") or "")
+        else:
+            v = f"{venue.key}{venue.year}" if venue else f"pub{pub.year or ''}"
         words = [w for w in slug(pub.title).split("-") if w]
         taken = {e.folder for e in self.pubs} | {p.name for p in self.pub_dir.iterdir()}
         n = 1
         # first title word(s); skip leading words that carry no meaning
         while n < len(words) and all(w in STOPWORDS or len(w) < 3 for w in words[:n]):
             n += 1
+        if site_settings()["folder_style"] == "acl" and n > 1:
+            words, n = words[n - 1:], 1     # ACL keys: the first meaningful word only ("…-2025-effect")
         while True:
             name = f"{first}-{v}-{'-'.join(words[:n])}".strip("-")
             if name not in taken:
@@ -436,14 +447,14 @@ class Site:
         n_find = sum(1 for _, f in summaries if f)
         where = f"the [{venue.name} ({venue.label})]({venue.url})" if venue.name and venue.url else \
             (f"the {venue.name} ({venue.label})" if venue.name else venue.label)
-        intro = (f"{nw} paper{'s' if n != 1 else ''} from researchers in the DFKI-NLP group "
+        intro = (f"{nw} paper{'s' if n != 1 else ''} from {site_settings()['researchers']} "
                  f"{'have' if n != 1 else 'has'} been accepted to {where}")
         if n_find:
             intro += f" ({'all' if n_find == n else n_find} as Findings paper{'s' if n_find != 1 else ''})"
         intro += "."
         cites = "\n".join(f'{{{{< cite page="/publication/{f}" view="4" >}}}}' for f in folders)
         block = f"{BEGIN}\n{intro}\n\n" + "\n".join(s for s, _ in summaries) + f"\n\n{cites}\n{END}\n"
-        title = f"{nw} paper{'s' if n != 1 else ''} by DFKI-NLP authors accepted to {venue.label}"
+        title = f"{nw} paper{'s' if n != 1 else ''} by {site_settings()['name']} authors accepted to {venue.label}"
         return block, title
 
     def _projects(self, folders: list[str]) -> list[str]:
