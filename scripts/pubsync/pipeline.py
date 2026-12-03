@@ -13,8 +13,9 @@ import yaml
 
 from .enrich import enrich
 from .llm import Summarizer
+from .projects import ProjectMatcher, pdf_url
 from .net import Blocked, Http, Unavailable
-from .model import Pub, full_name_key, name_key, norm_title, titles_match
+from .model import Pub, cid, full_name_key, name_key, norm_title, titles_match
 from .site import Site
 from .sources import NAME_SEARCH_SOURCES, SOURCES, Ctx, profile_id
 from .venues import Venue, VenueResolver
@@ -120,12 +121,15 @@ def add_to_ignore(pub: Pub, note: str) -> None:
 def run(*, sources: list[str] | None = None, authors: list[str] | None = None, since: int | None = None,
         dry_run: bool = False, do_enrich: bool = True, log=print,
         collect_only: bool = False, approve: Callable[[str, Pub], str] | None = None,
-        summaries: dict[str, str] | None = None) -> Report:
+        summaries: dict[str, str] | None = None,
+        projects: dict[str, list[str]] | None = None) -> Report:
     """collect_only: only fill rep.candidates / scholar_only / pending, write nothing.
     approve(kind, pub) -> "yes" | "no" | "ignore" decides about automatically found papers
     (kind "new") and Scholar-only listings (kind "scholar"); manual entries need no approval.
     summaries: {paper title: one-sentence summary} written by hand (or by Claude Code in a local run);
-    they take priority over Semantic Scholar TLDRs and Claude API summaries."""
+    they take priority over Semantic Scholar TLDRs and Claude API summaries.
+    projects: {paper id (model.cid): [project folders]} confirmed by the user (candidates issue,
+    --confirm); papers without an entry get the projects suggested from their acknowledgments."""
     if collect_only:
         dry_run, do_enrich = True, False
     cfg = load_yaml("authors.yaml")
@@ -142,6 +146,8 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
     ctx.summarizer = Summarizer(enabled=cfg.get("claude_summaries", True))
     site = Site(ROOT, dry_run=dry_run)
     resolver = VenueResolver(venues_cfg)
+    matcher = ProjectMatcher(load_yaml("projects.yaml"), ROOT / "content" / "project")
+    unknown_funding: dict[str, list[str]] = {}   # funding name/grant -> paper titles
 
     # ---------------------------------------------------------------- collect
     found: list[Pub] = []
@@ -262,9 +268,11 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
                 rep.pending.append(f"Add manual entry \"{pub.title}\"")
             else:
                 pub.extra.setdefault("_venue", resolver.resolve(pub))
+                suggest_projects(ctx, matcher, pub, log)
                 rep.candidates.append(pub)
             continue
         if approve and "manual" not in pub.sources:
+            suggest_projects(ctx, matcher, pub, log)
             decision = approve("new", pub)
             if decision == "ignore":
                 if not dry_run:
@@ -273,6 +281,9 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
                 continue
             if decision != "yes":
                 continue
+        _decide_projects(ctx, matcher, pub, projects, rep, log)
+        for u in (pub.extra.get("_suggestion").unknown if pub.extra.get("_suggestion") else []):
+            unknown_funding.setdefault(u, []).append(pub.title)
         enrich_log: list[str] = []
         _apply_summary(pub, summaries, rep)
         if do_enrich:
@@ -288,12 +299,17 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             notes.append("venue unknown")
         if not pub.pdf:
             notes.append("no PDF link")
-        rep.new.append(f"`{folder}` — {label}; venue: {venue.label if venue else '?'}"
+        ptxt = ", ".join(pub.extra.get("projects") or []) or "none"
+        rep.new.append(f"`{folder}` — {label}; venue: {venue.label if venue else '?'}; projects: {ptxt}"
                        + (f" — ⚠ {', '.join(notes)}" if notes else ""))
         if notes:
             rep.attention.append(f"`{folder}`: {', '.join(notes)}")
         _queue_news(news, venue, folder, pub, site, resolver)
 
+    if unknown_funding:
+        rep.attention.append("Acknowledgments name funding without a project page or entry in "
+                             "`config/projects.yaml`: " + "; ".join(
+                                 f"{u} ({len(t)} paper{'s' if len(t) > 1 else ''})" for u, t in unknown_funding.items()))
     if ctx.summaries_missing:
         why = ctx.summarizer.disabled_reason or "Claude gave no usable answer"
         rep.attention.append(f"{ctx.summaries_missing} paper(s) without a TLDR got the abstract-based summary "
@@ -312,6 +328,39 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             rep.posts_updated.append(f"`{post.parent.name}`: added {', '.join(f'`{f}`' for f in folders)}"
                                      + (f" — {'; '.join(notes)}" if notes else ""))
     return rep
+
+
+def suggest_projects(ctx: Ctx, matcher: ProjectMatcher, pub: Pub, log=print) -> None:
+    """Download the paper's PDF (kept for later use) and suggest projects from its acknowledgments."""
+    if "_suggestion" in pub.extra:
+        return
+    url = pdf_url(pub)
+    pdf = None
+    if url:
+        try:
+            pdf = ctx.http.get_pdf(url)
+        except Exception as e:
+            log(f"[projects] no PDF for {pub.title[:60]}: {e}")
+    pub.extra["_pdf"] = pdf
+    pub.extra["_suggestion"] = matcher.suggest(pdf)
+
+
+def _decide_projects(ctx: Ctx, matcher: ProjectMatcher, pub: Pub, overrides: dict[str, list[str]] | None,
+                     rep: Report, log=print) -> None:
+    """Projects for a new page: confirmed by the user > given in manual.yaml > suggested from the PDF."""
+    key = cid(pub.title)
+    if overrides is not None and key in overrides:
+        chosen = overrides[key]
+    elif pub.extra.get("projects"):
+        return                                   # manual entry: keep what the user wrote
+    else:
+        suggest_projects(ctx, matcher, pub, log)
+        chosen = pub.extra["_suggestion"].projects
+    for p in chosen:
+        if p not in matcher.known:
+            rep.attention.append(f"\"{pub.title}\": project tag `{p}` has no project page and is not in "
+                                 "`config/projects.yaml` (typo?)")
+    pub.extra["projects"] = list(dict.fromkeys(chosen))
 
 
 def _apply_summary(pub: Pub, summaries: dict[str, str] | None, rep: Report) -> None:

@@ -364,6 +364,27 @@ class Site:
         if not self.dry_run:
             path.write_text(front + new_body, encoding="utf-8")
 
+    def set_projects(self, path: Path, projects: list[str]) -> bool:
+        """Set the `projects` front matter field in place (other lines, comments and order untouched).
+        Returns True if the file changed."""
+        raw = path.read_text(encoding="utf-8")
+        m = re.match(r"^(---\s*\n)(.*?\n)(---\s*\n?.*)$", raw, flags=re.S)
+        if not m:
+            return False
+        head, front, rest = m.groups()
+        line = "projects: " + ("[" + ", ".join(json.dumps(p, ensure_ascii=False) if not re.fullmatch(r"[\w.-]+", p)
+                                                  else p for p in projects) + "]")
+        block = re.compile(r"^projects:[ \t]*(?:\[[^\n]*\])?[ \t]*(?:#[^\n]*)?\n(?:[ \t]*-[^\n]*\n)*", flags=re.M)
+        if block.search(front):
+            new_front = block.sub(lambda _: line + "\n", front, count=1)
+        else:
+            new_front = front + line + "\n"
+        if new_front == front:
+            return False
+        if not self.dry_run:
+            path.write_text(head + new_front + rest, encoding="utf-8")
+        return True
+
     def posts_citing(self, folder: str) -> list[Path]:
         pat = f'page="/publication/{folder}"'
         return [p for p in self.post_dir.glob("*/index.md") if pat in p.read_text(encoding="utf-8")]

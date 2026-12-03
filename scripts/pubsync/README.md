@@ -116,6 +116,24 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
    - `workshops_in_main_post: true` (in `authors.yaml`) announces Anthology workshop papers in the
      post of the co-located main conference (e.g. GeBNLP 2025 → ACL 2025).
 
+### Project tags
+
+Each new paper gets project tags (`projects:` in its front matter, linking it to `content/project/<tag>`):
+
+- **Suggested** from the paper's PDF: only its acknowledgment / funding passages are searched for the
+  names and grant numbers listed per project in `config/projects.yaml`. Tags without a project page
+  are allowed (e.g. `PRIMA-AI`); add them to `projects.yaml` so spelling stays consistent.
+- **Confirmed** before anything is written: in the candidates issue, each paper has a `Projects:` line
+  you can edit before `/import`; in the local run, Claude asks; with `run --confirm` you are prompted.
+  Manual entries keep the `projects` from `manual.yaml`.
+- Funding the acknowledgments name that matches no tag (e.g. "KIBATIN (16SV9040)") is listed in the
+  issue and the report, so you can add a tag for it.
+- **Existing pages:** `pubsync.py projects-scan --since 2020 --out tags.yaml` suggests tags for pages
+  without any (`--all`: also the others); edit the file, then `pubsync.py projects-apply tags.yaml`.
+  Only the `projects:` line of each page is changed.
+
+Please add grant numbers to `config/projects.yaml`: acknowledgments often give only the code.
+
 ### Papers that are accepted but not public yet
 
 Use `pubsync.py add` or edit `manual.yaml`. The page is created with `pubsync.status: preliminary`
