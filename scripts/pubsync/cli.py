@@ -249,7 +249,30 @@ def cmd_projects_apply(args) -> int:
     return 0
 
 
+def cmd_build(args) -> int:
+    """Build the site with the local Hugo from PUBSYNC_HUGO (.env) into a scratch folder."""
+    import os
+    import shlex
+    import subprocess
+    cmd = os.environ.get("PUBSYNC_HUGO", "").strip()
+    if not cmd:
+        print("PUBSYNC_HUGO is not set in .env (see .env.example): site build not checked.")
+        return 2
+    parts = shlex.split(cmd)
+    parts[0] = os.path.expanduser(parts[0])
+    try:
+        done = subprocess.run(parts + ["--quiet", "--destination", str(Path(args.destination).resolve())], cwd=ROOT)
+    except FileNotFoundError as e:
+        print(f"PUBSYNC_HUGO: command not found ({e})")
+        return 2
+    finally:
+        (ROOT / ".hugo_build.lock").unlink(missing_ok=True)
+    return done.returncode
+
+
 def main(argv=None) -> int:
+    from .settings import load_env
+    load_env()
     ap = argparse.ArgumentParser(prog="pubsync", description="Sync the group's publications into the Hugo site.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run", help="fetch new publications and write pages/news posts")
@@ -291,5 +314,8 @@ def main(argv=None) -> int:
     pa.add_argument("file")
     pa.set_defaults(fn=cmd_projects_apply)
     sub.add_parser("add", help="interactively add a publication to manual.yaml and create its page").set_defaults(fn=cmd_add)
+    b = sub.add_parser("build", help="build the site with the local Hugo from PUBSYNC_HUGO in .env (a check, not a deploy)")
+    b.add_argument("--destination", required=True, metavar="DIR", help="output folder (not public/)")
+    b.set_defaults(fn=cmd_build)
     args = ap.parse_args(argv)
     return args.fn(args)

@@ -8,6 +8,7 @@ assets/jsconfig.json
 
 # Python
 .venv/
+.env
 __pycache__/
 
 # Hugo
