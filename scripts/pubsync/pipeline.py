@@ -16,6 +16,7 @@ from .llm import Summarizer
 from .projects import ProjectMatcher, pdf_url
 from .net import Blocked, Http, Unavailable
 from .model import Pub, cid, full_name_key, name_key, norm_title, titles_match
+from .settings import site as site_settings
 from .site import Site
 from .sources import NAME_SEARCH_SOURCES, SOURCES, Ctx, profile_id
 from .venues import Venue, VenueResolver
@@ -219,6 +220,17 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
     def has_tracked_author(p: Pub) -> bool:
         return bool({name_key(x) for x in p.authors} & tracked or {full_name_key(x) for x in p.authors} & tracked_strict)
 
+    required = set(site_settings()["require_projects"])
+
+    def not_funded(p: Pub) -> bool | None:
+        """True: the acknowledgments don't name a required project; None: no PDF to check; False: fine."""
+        if not required:
+            return False
+        sug = p.extra.get("_suggestion")
+        if sug is None or not sug.has_pdf:
+            return None
+        return not (set(sug.projects) & required)
+
     news: "OrderedDict[str, tuple[Venue, list[str], list[int]]]" = OrderedDict()  # venue, folders, months
     for pub in merged:
         existing = site.find(pub)
@@ -269,6 +281,7 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
             else:
                 pub.extra.setdefault("_venue", resolver.resolve(pub))
                 suggest_projects(ctx, matcher, pub, log)
+                pub.extra["_unfunded"] = not_funded(pub)
                 rep.candidates.append(pub)
             continue
         if approve and "manual" not in pub.sources:
@@ -280,6 +293,14 @@ def run(*, sources: list[str] | None = None, authors: list[str] | None = None, s
                 rep.ignored.append(label)
                 continue
             if decision != "yes":
+                continue
+        elif required and "manual" not in pub.sources:
+            # no one confirmed this paper: import it only if its acknowledgments name a required project
+            suggest_projects(ctx, matcher, pub, log)
+            if not_funded(pub) is not False:
+                why = "no PDF to check the acknowledgments" if not_funded(pub) is None else \
+                    f"acknowledgments don't name {' / '.join(required)}"
+                rep.attention.append(f"Not imported ({why}): {label}")
                 continue
         _decide_projects(ctx, matcher, pub, projects, rep, log)
         for u in (pub.extra.get("_suggestion").unknown if pub.extra.get("_suggestion") else []):

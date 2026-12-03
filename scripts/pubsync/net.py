@@ -6,7 +6,9 @@ from urllib.parse import urlparse
 
 import requests
 
-UA = "dfki-nlp-pubsync/1.0 (+https://github.com/DFKI-NLP/dfki-nlp.github.io)"
+from .settings import site
+
+UA = f"pubsync/1.0 (+https://github.com/{site()['repo']})"
 BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0"
 
 CHALLENGE_MARKERS = (

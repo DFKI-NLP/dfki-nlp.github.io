@@ -18,6 +18,14 @@
 # Pre-filled 2026-12-02: Anthology URLs exist (but common names may mix people), Scholar URLs come from
 # the author pages, ORCID iDs came from a name search. Please check everything marked UNCONFIRMED.
 
+site:                     # what differs between websites using this tool (the code is the same)
+  name: DFKI-NLP          # news post titles: "Five papers by DFKI-NLP authors accepted to …"
+  researchers: researchers in the DFKI-NLP group   # "Five papers from <researchers> have been accepted …"
+  repo: DFKI-NLP/dfki-nlp.github.io
+  branch: src             # branch the website is built from (also set in .github/workflows/pubsync*.yml)
+  folder_style: acl       # acl: hennig-etal-2025-title (ACL Anthology keys; since 2026-12); venue: hennig-emnlp2025-title
+  require_projects: []    # e.g. [TRAILS]: only suggest papers whose acknowledgments name one of these projects
+
 since: 2025               # ignore anything published before this year
 import_preprints: true    # create pages for preprints found e.g. via Semantic Scholar/ORCID (never get a news post)
 disabled_sources: [dblp, openreview, dfki, arxiv]  # dfki: Cloudflare bot check; arxiv: name search gives false positives

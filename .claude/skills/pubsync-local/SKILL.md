@@ -6,7 +6,9 @@ description: Run the publication sync locally with Claude Code instead of the Gi
 # Local publication sync with Claude-written summaries and news posts
 
 Same pipeline as the GitHub Actions (`scripts/pubsync/README.md`), but run in this repository, with
-Claude writing the paper summaries and the news post texts. All commands run from the repository root
+Claude writing the paper summaries and the news post texts. Site-specific values (group name, GitHub
+repository, website branch, project filter) are in the `site:` block of `scripts/pubsync/config/authors.yaml`;
+read it first. Below, `<branch>` and `<repo>` refer to its `branch` and `repo`. All commands run from the repository root
 with the project venv (create it if missing):
 
 ```bash
@@ -15,7 +17,7 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 
 ## 1. Branch and candidates
 
-1. `git fetch origin && git checkout -b pubsync-local-<yyyy-mm> origin/src` (never work on `src` itself).
+1. `git fetch origin && git checkout -b pubsync-local-<yyyy-mm> origin/<branch>` (never work on `<branch>` itself).
 2. Write the candidate list to the scratchpad, not the repo:
    `.venv/bin/python scripts/pubsync.py candidates --quiet --issue <scratchpad>/candidates.md`
 3. Show the user a compact numbered table (title, venue, tracked authors, **suggested projects**) of the
@@ -26,6 +28,10 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
      so the user can decide to add a tag for it),
    - whether the rest should go to `ignore.yaml` (like unticked boxes in the issue) or be left to be
      suggested again.
+   If `require_projects` is set, the file has a collapsed second list of papers whose acknowledgments
+   don't name those projects: mention how many there are (they get ignored unless the user picks one).
+   Papers without a PDF are in the main list, marked "no PDF found": point them out, since nobody
+   checked their funding.
    Wait for the answer - never pick papers or projects yourself.
 4. Turn the answer into the file: ticks (`- [ ]` → `- [x]` on the chosen `pubsync:new=…` lines) and the
    confirmed tags on each paper's `Projects:` line (comma-separated, `–` for none). If the rest should
@@ -67,7 +73,7 @@ For every post under "News posts created" / "News posts updated":
    automatically; don't repeat it.
 2. Write a new text for the whole post (all cited papers, not only the new ones) to
    `<scratchpad>/<post>.md`:
-   - A short, coherent introduction: how many papers from the DFKI-NLP group were accepted where
+   - A short, coherent introduction: how many papers from the group (`researchers` in the `site:` block) were accepted where
      (link the venue website, e.g. `[EMNLP 2026](https://2026.emnlp.org/)`), main/Findings/workshop
      split if relevant, and when/where the conference takes place if the current text says so.
    - Then one short paragraph per paper in TLDR style, 1-3 sentences: the main idea, a cool approach,
@@ -86,11 +92,13 @@ For every post under "News posts created" / "News posts updated":
 
 ## 5. Branch for the user
 
-1. Check that the site builds with the Hugo from the `hugo` conda environment (same version as the
-   deploy workflow), writing to the scratchpad so `public/` stays untouched:
-   `~/Dokumente/code/miniconda3/bin/conda run -n hugo hugo --quiet --destination <scratchpad>/build`
-   and confirm the new pages and posts exist under `<scratchpad>/build/publication/` and `…/post/`.
+1. Check that the site builds with the local Hugo (`PUBSYNC_HUGO` in `.env`, the deploy workflow's
+   version), writing to the scratchpad so `public/` stays untouched:
+   `.venv/bin/python scripts/pubsync.py build --destination <scratchpad>/build`, and confirm the new
+   pages and posts exist under `<scratchpad>/build/publication/` and `…/post/`. If it reports that
+   `PUBSYNC_HUGO` is not set, tell the user the build was not checked locally. Don't read `.env`
+   yourself: it may contain API keys.
 2. `git add content/publication content/post scripts/pubsync/config/ignore.yaml scripts/pubsync/config/projects.yaml` and commit
    ("Import publications (local run, <month year>)"), ending with the attribution lines the session asks for.
-3. Tell the user the branch name and the PR link `https://github.com/DFKI-NLP/dfki-nlp.github.io/pull/new/<branch>`.
+3. Tell the user the branch name and the PR link `https://github.com/<repo>/pull/new/<new branch>`.
    Push only if the user asks. Paste a short PR description (papers added, posts written/updated, ignored papers).

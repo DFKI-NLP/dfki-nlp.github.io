@@ -5,6 +5,7 @@ import re
 from datetime import date
 
 from .model import Pub, cid
+from .settings import site
 
 MARKER = "<!-- pubsync:candidates -->"
 LINE = re.compile(r"^\s*[-*] \[([ xX])\] .*?<!-- pubsync:(new|scholar)=([0-9a-f]{10}) -->", flags=re.M)
@@ -31,6 +32,31 @@ def _links(pub: Pub) -> str:
     return " · ".join(links)
 
 
+def _candidate(pub: Pub) -> list[str]:
+    out = []
+    venue = pub.extra.get("_venue")
+    vtxt = f"*{venue.label}*" if venue else "*venue unknown*"
+    if venue and venue.findings:
+        vtxt = f"*Findings of {venue.label}*"
+    if pub.preliminary:
+        vtxt += " (preprint)"
+    out.append(f"- [ ] **{pub.title}** ({pub.year or '?'}) <!-- pubsync:new={cid(pub.title)} -->")
+    detail = f"{_authors(pub)} · {vtxt}"
+    if pub.container and venue and pub.container != venue.label:
+        detail += f" – {pub.container}"
+    detail += f" · via {', '.join(pub.sources)}"
+    if _links(pub):
+        detail += f" · {_links(pub)}"
+    out.append(f"  {detail}")
+    sug = pub.extra.get("_suggestion")
+    chosen = ", ".join(sug.projects) if sug and sug.projects else "–"
+    why = "" if sug and sug.has_pdf else " (no PDF found, please check)"
+    out.append(f"  Projects: {chosen}{why}")
+    if sug and sug.unknown:
+        out.append(f"  <sub>Acknowledgments also name (no project tag yet): {', '.join(sug.unknown)}</sub>")
+    return out
+
+
 def render(rep, since: int, projects_available: list[str] | None = None) -> str:
     projects_available = projects_available or []
     today = date.today()
@@ -43,31 +69,24 @@ def render(rep, since: int, projects_available: list[str] | None = None) -> str:
            "name. To change it, edit the issue and change the line (comma-separated tags, or `–` for none). "
            "Known tags (project pages and `scripts/pubsync/config/projects.yaml`): " + ", ".join(f"`{p}`" for p in projects_available) + ".", ""]
 
-    out.append(f"### New publications ({len(rep.candidates)})")
-    if not rep.candidates:
+    required = site()["require_projects"]
+    main = [p for p in rep.candidates if not p.extra.get("_unfunded")]
+    other = [p for p in rep.candidates if p.extra.get("_unfunded")]
+    out.append(f"### New publications ({len(main)})")
+    if required:
+        out += [f"Only papers whose acknowledgments name {' / '.join(required)}, or that have no PDF to check "
+                "(marked below; please decide).", ""]
+    if not main:
         out.append("None.")
-    for pub in rep.candidates:
-        venue = pub.extra.get("_venue")
-        vtxt = f"*{venue.label}*" if venue else "*venue unknown*"
-        if venue and venue.findings:
-            vtxt = f"*Findings of {venue.label}*"
-        if pub.preliminary:
-            vtxt += " (preprint)"
-        out.append(f"- [ ] **{pub.title}** ({pub.year or '?'}) <!-- pubsync:new={cid(pub.title)} -->")
-        detail = f"{_authors(pub)} · {vtxt}"
-        if pub.container and venue and pub.container != venue.label:
-            detail += f" – {pub.container}"
-        detail += f" · via {', '.join(pub.sources)}"
-        if _links(pub):
-            detail += f" · {_links(pub)}"
-        out.append(f"  {detail}")
-        sug = pub.extra.get("_suggestion")
-        chosen = ", ".join(sug.projects) if sug and sug.projects else "–"
-        why = "" if sug and sug.has_pdf else " (no PDF found, please check)"
-        out.append(f"  Projects: {chosen}{why}")
-        if sug and sug.unknown:
-            out.append(f"  <sub>Acknowledgments also name (no project tag yet): {', '.join(sug.unknown)}</sub>")
+    for pub in main:
+        out += _candidate(pub)
     out.append("")
+    if other:
+        out += [f"<details><summary>Acknowledgments don't name {' / '.join(required)} ({len(other)}): "
+                "tick only to import one anyway; unticked ones won't be suggested again</summary>", ""]
+        for pub in other:
+            out += _candidate(pub)
+        out += ["", "</details>", ""]
 
     if rep.pending:
         out += ["### Applied automatically on import", ""]

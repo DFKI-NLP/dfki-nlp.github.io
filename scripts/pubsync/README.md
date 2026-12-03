@@ -19,7 +19,7 @@ venue in `content/post/`.
    Only people with write access to the repository can do this.
 3. `.github/workflows/pubsync-import.yml` creates the pages and news posts for the ticked papers. It adds
    the **unticked** ones to `config/ignore.yaml`, so they are not suggested again. Then it opens a
-   pull request `pubsync-import-<issue>` → `src` and closes the issue with a link to it.
+   pull request `pubsync-import-<issue>` → the website branch (`site.branch`) and closes the issue with a link to it.
 4. **Review the PR** (news post texts, venues), then merge. Merging deploys the site as usual.
 
 The candidate list can also be generated on demand: Actions → "Publication candidates" → *Run workflow*.
@@ -34,6 +34,7 @@ One-time repository settings: Settings → Actions → General → *Workflow per
 
 ```bash
 python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
+cp .env.example .env                                         # then fill in your local values (never committed)
 .venv/bin/python scripts/pubsync.py candidates             # print the candidate checklist, write nothing
 .venv/bin/python scripts/pubsync.py run --confirm          # ask yes / no / ignore-forever for each paper
 .venv/bin/python scripts/pubsync.py run --dry-run          # show what would happen without asking
@@ -41,7 +42,13 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 .venv/bin/python scripts/pubsync.py add                    # enter an accepted, not yet public paper
 ```
 
-Then check with `hugo server` (e.g. `conda run -n hugo hugo server`) and commit/push to `src` as usual.
+Then check with `hugo server` or `.venv/bin/python scripts/pubsync.py build --destination /tmp/site`
+(uses `PUBSYNC_HUGO` from `.env`) and commit/push to the website branch as usual.
+
+**Local settings (`.env`, not committed):** values specific to your computer, and API credentials
+for local runs. `.env.example` lists them: `PUBSYNC_HUGO` (local Hugo of the deploy workflow's version,
+e.g. `conda run -n hugo hugo`), `S2_API_KEY`, `OPENREVIEW_USERNAME` / `OPENREVIEW_PASSWORD`,
+`ANTHROPIC_API_KEY`. In the GitHub workflows the credentials come from the repository secrets instead.
 
 ### Local run with Claude Code
 
@@ -72,6 +79,20 @@ everything it finds.)
 
 If you delete an unwanted page from a sync PR, add it to `ignore.yaml` or it will come back next month.
 
+### Using the tool for another website
+
+The code is the same for every site; what differs is in `config/` and the two workflow files. The
+`site:` block in `authors.yaml` holds the group name used in news posts, the GitHub repository, the
+branch the site is built from, the folder naming (`venue`: `hennig-emnlp2025-title`, `acl`:
+`hennig-etal-2025-title`) and `require_projects`. With e.g. `require_projects: [TRAILS]`, only papers
+whose acknowledgments name TRAILS (or one of its grant numbers in `projects.yaml`) are suggested.
+The others are listed in a collapsed section of the issue: tick one to import it anyway; unticked
+ones are ignored from then on. Papers without a PDF to check are in the main list, marked for a decision.
+
+To set up another site, copy `.env.example`, `scripts/pubsync.py`, `scripts/pubsync/`, `scripts/requirements.txt`,
+`.github/workflows/pubsync*.yml` and `.claude/skills/pubsync-local/`. Then adapt `config/` and the
+branch name (`ref:` / `base:`) in the workflows. Code fixes have to be copied to every site.
+
 ## How it works
 
 Only papers that have at least one of the authors in `authors.yaml` in their author list are imported.
@@ -82,7 +103,7 @@ Profile ids are never looked up automatically: the sync only queries the URLs li
 2. **Merge** records of the same paper (DOI / arXiv / Anthology / OpenReview id, or near-identical title).
 3. **Deduplicate** against all existing `content/publication/*` pages (same keys, from `index.md` and `cite.bib`).
 4. **Enrich**: official BibTeX, abstract (Anthology page → arXiv → Semantic Scholar), Semantic Scholar TLDR, PDF and arXiv links.
-5. **Write** `content/publication/<last>-<venue><year>-<title words>/` (e.g. `castle-emnlp2026-training`).
+5. **Write** `content/publication/<folder>/`, named after `site.folder_style`: `acl` like ACL Anthology keys (`castle-etal-2026-training`, `castle-hennig-2026-training`, `castle-2026-training`), or `venue` (`castle-emnlp2026-training`).
    `cite.bib` is the downloaded BibTeX (generated if the source had none). The `pubsync:` block in the
    front matter records status, venue and sources.
 6. **News**: one post per venue, `content/post/<acronym>-<year>/`. Posts that already exist for the venue
