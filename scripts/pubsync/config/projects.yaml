@@ -86,10 +86,10 @@ Green AI Hub Mittelstand:
   grants: []
 QURATOR:
   names: [QURATOR, Qurator]
-  grants: []
+  grants: [03WKDA1A]
 Medinym:
   names: [Medinym, MEDINYM]
-  grants: []
+  grants: [16KISA006,16KISA007]
 SmartNTx:
   names: [SmartNTx, smartNTX, SmartNTX]
   grants: [01NVF21116]          # from acknowledgments
