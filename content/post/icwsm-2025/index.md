@@ -5,8 +5,8 @@ summary: ''
 authors: []
 tags: []
 categories: []
-date: '2026-12-02'
-lastmod: '2026-12-02'
+date: '2025-06-21'
+lastmod: '2025-06-21'
 featured: false
 draft: false
 image:
