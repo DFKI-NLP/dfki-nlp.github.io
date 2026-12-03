@@ -92,10 +92,11 @@ For every post under "News posts created" / "News posts updated":
 
 ## 5. Branch for the user
 
-1. Check that the site builds with the Hugo from the `hugo` conda environment (same version as the
-   deploy workflow), writing to the scratchpad so `public/` stays untouched:
-   `~/Dokumente/code/miniconda3/bin/conda run -n hugo hugo --quiet --destination <scratchpad>/build`
-   and confirm the new pages and posts exist under `<scratchpad>/build/publication/` and `…/post/`.
+1. Check that the site builds with the Hugo command from `hugo` in the `site:` block (a local Hugo of
+   the deploy workflow's version), writing to the scratchpad so `public/` stays untouched:
+   `<hugo> --quiet --destination <scratchpad>/build`, and confirm the new pages and posts exist under
+   `<scratchpad>/build/publication/` and `…/post/`. If `hugo` is empty, skip this and tell the user the
+   build was not checked locally.
 2. `git add content/publication content/post scripts/pubsync/config/ignore.yaml scripts/pubsync/config/projects.yaml` and commit
    ("Import publications (local run, <month year>)"), ending with the attribution lines the session asks for.
 3. Tell the user the branch name and the PR link `https://github.com/<repo>/pull/new/<new branch>`.

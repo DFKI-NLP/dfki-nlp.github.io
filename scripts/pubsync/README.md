@@ -19,7 +19,7 @@ venue in `content/post/`.
    Only people with write access to the repository can do this.
 3. `.github/workflows/pubsync-import.yml` creates the pages and news posts for the ticked papers. It adds
    the **unticked** ones to `config/ignore.yaml`, so they are not suggested again. Then it opens a
-   pull request `pubsync-import-<issue>` → `src` and closes the issue with a link to it.
+   pull request `pubsync-import-<issue>` → the website branch (`site.branch`) and closes the issue with a link to it.
 4. **Review the PR** (news post texts, venues), then merge. Merging deploys the site as usual.
 
 The candidate list can also be generated on demand: Actions → "Publication candidates" → *Run workflow*.
@@ -41,7 +41,7 @@ python -m venv .venv && .venv/bin/pip install -r scripts/requirements.txt
 .venv/bin/python scripts/pubsync.py add                    # enter an accepted, not yet public paper
 ```
 
-Then check with `hugo server` (e.g. `conda run -n hugo hugo server`) and commit/push to `src` as usual.
+Then check with `hugo server` (e.g. `conda run -n hugo hugo server`) and commit/push to the website branch as usual.
 
 ### Local run with Claude Code
 
@@ -76,7 +76,7 @@ If you delete an unwanted page from a sync PR, add it to `ignore.yaml` or it wil
 
 The code is the same for every site; what differs is in `config/` and the two workflow files. The
 `site:` block in `authors.yaml` holds the group name used in news posts, the GitHub repository, the
-branch the site is built from, the folder naming (`venue`: `hennig-emnlp2025-title`, `acl`:
+branch the site is built from, the local Hugo command for the build check, the folder naming (`venue`: `hennig-emnlp2025-title`, `acl`:
 `hennig-etal-2025-title`) and `require_projects`. With e.g. `require_projects: [TRAILS]`, only papers
 whose acknowledgments name TRAILS (or one of its grant numbers in `projects.yaml`) are suggested.
 The others are listed in a collapsed section of the issue: tick one to import it anyway; unticked

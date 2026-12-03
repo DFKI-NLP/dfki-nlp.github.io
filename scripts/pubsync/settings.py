@@ -19,6 +19,7 @@ DEFAULTS = {
     "branch": "src",                                     # branch the website is built from
     "folder_style": "venue",                             # venue: hennig-emnlp2025-title; acl: hennig-etal-2025-title
     "require_projects": [],                              # only suggest papers whose acknowledgments name one of these
+    "hugo": "",                                          # local Hugo command for the build check (only used by the skill)
 }
 
 
