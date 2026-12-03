@@ -42,7 +42,7 @@ Text2Tech:
   grants: [01IS22017B]
 TRAILS:
   names: [TRAILS]
-  grants: [16IW24005]          # from acknowledgments
+  grants: [01IW24005, 16IW24005]          # grant number changed during the project; both are used
 TSS-MoVe:
   names: [TSS-MoVe]
   grants: []
