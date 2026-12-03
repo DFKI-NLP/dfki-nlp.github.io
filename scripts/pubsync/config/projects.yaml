@@ -93,3 +93,15 @@ Medinym:
 SmartNTx:
   names: [SmartNTx, smartNTX, SmartNTX]
   grants: [01NVF21116]          # from acknowledgments
+SocialWear:
+  names: [SocialWear]
+  grants: [01IW20002]          # from acknowledgments
+SPEAKER:
+  names: [SPEAKER]
+  grants: [01MK20011R]          # from acknowledgments
+PANQURA:
+  names: [PANQURA]
+  grants: []
+TextQ:
+  names: [TextQ]
+  grants: []
